@@ -111,6 +111,17 @@ canvas{display:block;width:100%;height:100%;touch-action:none;}
 #drawer-sys.collapsed{display:none!important;}
 .sys-sec{display:flex;flex-wrap:wrap;gap:4px;align-items:center;}
 .sys-lbl{font-size:10px;color:var(--z-mut);font-weight:800;width:100%;margin-top:2px;}
+#airport-panel{display:none;width:min(310px,88vw);max-height:calc(100vh - 90px);overflow-y:auto;padding:14px;gap:10px;flex-direction:column;}
+#airport-panel.open{display:flex;}
+#airport-panel h2{font-size:16px;letter-spacing:.02em;}
+#airport-panel p,#airport-panel label{font-size:12px;color:#cbd5e1;line-height:1.45;}
+#airport-panel label{display:flex;flex-direction:column;gap:5px;font-weight:700;}
+#airport-panel select{width:100%;padding:7px;border-radius:7px;background:#1e293b;color:#fff;border:1px solid #475569;}
+#airport-panel input{width:100%;accent-color:#38bdf8;}
+#airport-panel .airport-heading{color:#7dd3fc;font-size:10px;font-weight:800;letter-spacing:.12em;}
+#hud.airport-view .top-right{margin-left:auto;max-width:90vw;}
+#hud.airport-view #tele-panel,#hud.airport-view #steer-dock,#hud.airport-view #action-dock,#hud.airport-view #desk-hint,#hud.airport-view #drawer-sys{display:none!important;}
+#hud.airport-view #btn-auto-aim,#hud.airport-view #btn-drag-mode,#hud.airport-view #btn-sys,#hud.airport-view #btn-audio{display:none;}
 
 /* Center Pills */
 #cab-pill{
@@ -310,11 +321,35 @@ html,body{height:100%;height:100dvh}
 
     <div class="top-right">
       <div class="panel quick-row">
+        <button class="btn blue" id="btn-airport" type="button">✈ 机场巡览</button>
         <button class="btn grn" id="btn-auto-aim">🎯 自动锁火</button>
         <button class="btn blue active" id="btn-drag-mode">👆 拖拽:视角</button>
         <button class="btn" id="btn-audio">🔊 声音</button>
         <button class="btn" id="btn-sys">⚙ 菜单</button>
       </div>
+
+      <section class="panel" id="airport-panel" aria-label="机场巡览控制">
+        <div class="airport-heading">T1 · APRON VIEW</div>
+        <h2>登机桥巡览</h2>
+        <p>选择机位，拖动场景环视。滑块调整示意姿态。</p>
+        <label>机位
+          <select id="bridge-gate">
+            <option value="0">GATE 101</option><option value="1">GATE 102</option>
+            <option value="2">GATE 103</option><option value="3">GATE 104</option>
+            <option value="4">GATE 105</option><option value="5">GATE 106</option>
+          </select>
+        </label>
+        <label>水平转角 <span id="bridge-yaw-value">0°</span>
+          <input id="bridge-yaw" type="range" min="-12" max="12" step="1" value="0">
+        </label>
+        <label>伸缩偏移 <span id="bridge-extension-value">0 m</span>
+          <input id="bridge-extension" type="range" min="-4" max="4" step="0.5" value="0">
+        </label>
+        <div class="sys-sec">
+          <button class="btn" id="btn-bridge-reset" type="button">复位当前桥</button>
+          <button class="btn blue" id="btn-airport-exit" type="button">返回驾驶</button>
+        </div>
+      </section>
 
       <div class="panel collapsed" id="drawer-sys">
         <div class="sys-sec">
@@ -336,7 +371,7 @@ html,body{height:100%;height:100dvh}
           <button class="btn" data-ctrl="btns">方向按键</button>
         </div>
         <div class="sys-sec">
-          <div class="sys-lbl">顶部主炮 &amp; Z-Attack 穿刺臂高度</div>
+          <div class="sys-lbl">车顶灭火设备</div>
           <button class="btn" id="btn-eq-hret">Z-Attack 选装</button>
           <button class="btn active" id="btn-eq-zt">ZT-6000 / 8000 顶炮</button>
           <button class="btn" id="btn-low450">Low Attack 前炮450</button>
@@ -442,9 +477,10 @@ html,body{height:100%;height:100dvh}
 <!-- Locally hosted Three.js r128; no CDN dependency -->
 <script src="./three.min.js"></script>
 <script src="./vehicle-config.js"></script>
+<script src="./airport-assets.js"></script>
 <script>
 window.addEventListener('DOMContentLoaded',function(){
- if(window.THREE && window.Z8Vehicle) window.dispatchEvent(new Event('three-r128-ready'));
+ if(window.THREE && window.Z8Vehicle && window.AirportAssets) window.dispatchEvent(new Event('three-r128-ready'));
  else {var eb=document.getElementById('err-banner');eb.style.display='block';eb.textContent='本地引擎或车辆配置加载失败，请重新上传完整网站文件。';document.getElementById('boot-badge').style.display='none';}
 });
 </script>
@@ -536,7 +572,7 @@ function startSimulator(){
   sunLight.shadow.camera.left = -120; sunLight.shadow.camera.right = 120;
   sunLight.shadow.camera.top = 120; sunLight.shadow.camera.bottom = -120;
   sunLight.shadow.bias = -0.0005;
-  scene.add(sunLight);
+  scene.add(sunLight); scene.add(sunLight.target);
 
   /* ============================================================
      3. PROCEDURAL TEXTURES (NON-MIRRORED LIVERIES, AIRLINER, CIMC)
@@ -624,6 +660,37 @@ function startSimulator(){
     ctx.fillStyle = '#1E293B'; ctx.font = '800 22px Helvetica,Arial,sans-serif';
     ctx.fillText('中集天达登机桥', 760, 238);
     return srgb(new THREE.CanvasTexture(c));
+  }
+  function makeTerminalGlassTex(){
+    var c = document.createElement('canvas'); c.width = 256; c.height = 256;
+    var ctx = c.getContext('2d');
+    var sky = ctx.createLinearGradient(0, 0, 0, 256);
+    sky.addColorStop(0, '#6d9fc0'); sky.addColorStop(0.42, '#35668a');
+    sky.addColorStop(0.76, '#204966'); sky.addColorStop(1, '#18354d');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, 256, 256);
+    ctx.fillStyle = 'rgba(190,224,242,0.13)';
+    ctx.beginPath(); ctx.moveTo(20,0); ctx.lineTo(72,0); ctx.lineTo(192,256); ctx.lineTo(140,256); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(232,222,188,0.26)';
+    ctx.fillRect(12, 208, 74, 3); ctx.fillRect(112, 208, 57, 3); ctx.fillRect(192, 208, 46, 3);
+    ctx.fillStyle = 'rgba(15,35,51,0.22)';
+    for(var x=18;x<256;x+=42) ctx.fillRect(x, 219, 4, 37);
+    return srgb(new THREE.CanvasTexture(c));
+  }
+  function makeApronGateTex(num){
+    var c = document.createElement('canvas'); c.width = 256; c.height = 128;
+    var ctx = c.getContext('2d');
+    ctx.strokeStyle = '#f4c541'; ctx.lineWidth = 6; ctx.strokeRect(5, 5, 246, 118);
+    ctx.fillStyle = '#f4c541'; ctx.font = '900 76px Helvetica,Arial,sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(num), 128, 67);
+    return srgb(new THREE.CanvasTexture(c));
+  }
+  function makeGroundVehicleLabel(text){
+    var c = document.createElement('canvas'); c.width = 512; c.height = 96;
+    var ctx = c.getContext('2d');
+    ctx.fillStyle = '#075985'; ctx.fillRect(0, 0, 512, 96);
+    ctx.fillStyle = '#f8fafc'; ctx.font = '800 43px Helvetica,Arial,sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 256, 50, 480);
+    return new THREE.MeshBasicMaterial({ map:srgb(new THREE.CanvasTexture(c)) });
   }
   function makeAirlinerStripTex(opts){
     var c = document.createElement('canvas'); c.width = 1024; c.height = 128;
@@ -907,22 +974,16 @@ function startSimulator(){
     return g;
   }
 
-  // INTERNATIONAL TERMINAL T1 + 6 AUTHENTIC CIMC TIANDA JETBRIDGES + 5 PARKED WIDE-BODY AIRLINERS
-  var termGroup = new THREE.Group(); termGroup.position.set(-258, 0, 680); airportGroup.add(termGroup);
-  termGroup.add(new THREE.Mesh(new THREE.BoxGeometry(58, 19.5, 354), new THREE.MeshStandardMaterial({ color:0xd8e0ea, roughness:0.46 })).translateY(9.75));
-  var tRoof = new THREE.Mesh(new THREE.CylinderGeometry(36, 36, 366, 16, 1, false, 0, Math.PI), new THREE.MeshStandardMaterial({ color:0x94a3b8, roughness:0.40, metalness:0.35 }));
-  tRoof.rotation.x = Math.PI/2; tRoof.scale.set(1, 1, 0.24); tRoof.position.set(4, 19.2, 0); termGroup.add(tRoof);
-  termGroup.add(new THREE.Mesh(new THREE.BoxGeometry(59.4, 12.0, 344), new THREE.MeshStandardMaterial({ color:0x153554, roughness:0.14, metalness:0.48 })).translateY(10.8));
-  termGroup.add(new THREE.Mesh(new THREE.BoxGeometry(1.2, 4.4, 68), new THREE.MeshBasicMaterial({ map:makeTerminalSignTex() })).translateX(30.2).translateY(23.2));
+  // T1 terminal, glazed elevations and reusable CIMC Tianda-inspired bridges.
+  var airportAssets = window.AirportAssets;
+  var airportMaterials = airportAssets.createMaterials(THREE, new THREE.MeshStandardMaterial({
+    map:makeCIMCGlassTex(), roughness:0.25, metalness:0.22
+  }), makeTerminalGlassTex());
+  var termGroup = airportAssets.createTerminal(THREE, airportMaterials);
+  termGroup.position.set(-258, 0, 680); airportGroup.add(termGroup);
+  termGroup.add(new THREE.Mesh(new THREE.BoxGeometry(1.2, 4.4, 68),
+    new THREE.MeshBasicMaterial({ map:makeTerminalSignTex() })).translateX(30.2).translateY(23.2));
   colliders.push({ x:-258, z:680, rx:31, rz:178 });
-
-  var cimcGlassTex  = makeCIMCGlassTex();
-  var cimcSideMat   = new THREE.MeshStandardMaterial({ map:cimcGlassTex, roughness:0.25, metalness:0.22 });
-  var cimcSteelMat  = new THREE.MeshStandardMaterial({ color:0xdce3ec, roughness:0.34, metalness:0.38 });
-  var cimcRoofMat   = new THREE.MeshStandardMaterial({ color:0xcbd5e1, roughness:0.42, metalness:0.30 });
-  var cimcDarkMat   = new THREE.MeshStandardMaterial({ color:0x1a1e24, roughness:0.82 });
-  var cimcBlueMat   = new THREE.MeshStandardMaterial({ color:0x005BAC, roughness:0.38 });
-  var cimcYelMat    = new THREE.MeshStandardMaterial({ color:0xFACC15, roughness:0.42 });
 
   var parkedLiveries = [
     { primary:'#F4F7FB', tail:'#004B9B', stripe:'#E3000F', airline:'AIR CHINA',      reg:'B-308E' },
@@ -932,74 +993,56 @@ function startSimulator(){
     { primary:'#EEF2F6', tail:'#1D4ED8', stripe:'#38BDF8', airline:'UNITED AIRLINES',reg:'N775UA' }
   ];
 
-  var bridgeBeacons = [];
+  var airportBridges = [], bridgeBeacons = [];
+  var apronLineMat = new THREE.MeshBasicMaterial({ color:0xf4c541 });
   for(var gIdx=0; gIdx<6; gIdx++){
     var bz = 540 + gIdx*56;
-    // Illuminated Gate Sign on Terminal
-    airportGroup.add(new THREE.Mesh(new THREE.BoxGeometry(0.6, 2.2, 6.8), new THREE.MeshBasicMaterial({ map:makeGateSignTex(101+gIdx) })).translateX(-228.5).translateY(14.5).translateZ(bz));
-
-    var br = new THREE.Group(); br.position.set(-228, 0, bz); airportGroup.add(br);
-    // 1. Rotunda (旋转圆筒) + Steel Support Column + Yellow Safety Collar
-    br.add(new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.35, 4.8, 14), cimcSteelMat).translateY(2.4));
-    br.add(new THREE.Mesh(new THREE.CylinderGeometry(1.42, 1.42, 0.75, 14), cimcYelMat).translateY(0.55));
-    br.add(new THREE.Mesh(new THREE.CylinderGeometry(2.55, 2.55, 3.8, 16), cimcSteelMat).translateY(6.1));
-    br.add(new THREE.Mesh(new THREE.CylinderGeometry(2.62, 2.62, 1.8, 16), new THREE.MeshStandardMaterial({ color:0x1b3b5e, roughness:0.15, metalness:0.45 })).translateY(6.2));
-
-    // 2. 3-Section Stepped Telescoping Glass Tunnels (A/B/C) with Non-Mirrored CIMC Side Panels
-    var tSpecs = [
-      { x:7.5,  len:11.0, h:3.10, w:2.45, y:5.75 },
-      { x:17.2, len:10.5, h:3.38, w:2.72, y:5.30 },
-      { x:26.5, len:10.2, h:3.66, w:3.00, y:4.85 }
-    ];
-    tSpecs.forEach(function(ts){
-      var box = new THREE.Mesh(
-        new THREE.BoxGeometry(ts.len, ts.h, ts.w),
-        [cimcSteelMat, cimcSteelMat, cimcRoofMat, cimcDarkMat, cimcSideMat, cimcSideMat]
-      );
-      box.position.set(ts.x, ts.y, 0); box.castShadow = true; br.add(box);
-      // Roof structural ribs
-      for(var rx=-ts.len*0.4; rx<=ts.len*0.4; rx+=2.5){
-        br.add(new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, ts.w+0.12), cimcSteelMat).translateX(ts.x+rx).translateY(ts.y+ts.h*0.5+0.06));
-      }
+    airportGroup.add(new THREE.Mesh(new THREE.BoxGeometry(0.6, 2.2, 6.8),
+      new THREE.MeshBasicMaterial({ map:makeGateSignTex(101+gIdx) })).translateX(-227.5).translateY(14.5).translateZ(bz));
+    var bridge = airportAssets.createBoardingBridge(THREE, airportMaterials);
+    bridge.group.position.set(-228, 0, bz); airportGroup.add(bridge.group);
+    airportBridges.push(bridge); bridgeBeacons.push(bridge.beacon);
+    // Stand markings stay fixed when the bridge moves.
+    [-10, 10].forEach(function(offset){
+      var line = new THREE.Mesh(new THREE.PlaneGeometry(33, 0.22), apronLineMat);
+      line.rotation.x = -Math.PI/2; line.position.set(-208, 0.045, bz + offset); airportGroup.add(line);
     });
-
-    // 3. Heavy Twin Elevation Columns, Arched Yoke, Dual-Wheel Apron-Drive Bogie & Yellow Bumper
-    [-1.78, 1.78].forEach(function(cz){
-      br.add(new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.34, 4.9, 10), cimcSteelMat).translateX(27.8).translateY(2.95).translateZ(cz));
-      var wh = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.76, 0.56, 14), cimcDarkMat);
-      wh.rotation.x = Math.PI/2; wh.position.set(27.8, 0.76, cz); br.add(wh);
-    });
-    br.add(new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.55, 4.1), cimcSteelMat).translateX(27.8).translateY(5.3));
-    br.add(new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.65, 4.3), cimcYelMat).translateX(27.8).translateY(0.85));
-    var bBcn = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), new THREE.MeshBasicMaterial({ color:0xF59E0B }));
-    bBcn.position.set(27.8, 1.38, 1.9); br.add(bBcn); bridgeBeacons.push(bBcn);
-
-    // Painted Apron Clearance Arc on Tarmac
-    var arc = new THREE.Mesh(new THREE.RingGeometry(4.2, 4.7, 24, 1, -Math.PI*0.45, Math.PI*0.9), new THREE.MeshBasicMaterial({ color:0xEF4444, side:THREE.DoubleSide }));
-    arc.rotation.x = -Math.PI/2; arc.position.set(27.8, 0.03, 0); br.add(arc);
-
-    // 4. Pivoting Cab, Ribbed Matte-Black Accordion Canopy, Service Stairway, PCA & 400Hz GPU
-    br.add(new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.1, 3.6, 14), cimcSteelMat).translateX(32.5).translateY(4.75));
-    for(var rib=0; rib<4; rib++){
-      br.add(new THREE.Mesh(new THREE.BoxGeometry(0.38, 3.25, 2.75), cimcDarkMat).translateX(34.1 + rib*0.44).translateY(4.65));
-    }
-    // Service stairway with yellow handrails
-    var stair = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.22, 5.8), cimcSteelMat);
-    stair.position.set(32.2, 2.2, -3.2); stair.rotation.x = 0.76; br.add(stair);
-    br.add(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.9, 5.8), cimcYelMat).translateX(32.7).translateY(2.65).translateZ(-3.2).rotateX(0.76));
-    // Under-bridge PCA unit + yellow flexible hose + 400Hz GPU cabinet
-    br.add(new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.25, 1.6), cimcBlueMat).translateX(23.5).translateY(3.15));
-    br.add(new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 3.6, 10), cimcYelMat).translateX(24.6).translateY(2.1).translateZ(-1.3).rotateZ(0.38));
-    br.add(new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.1, 1.0), cimcYelMat).translateX(21.2).translateY(3.2).translateZ(1.1));
-
+    var gateMark = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 2.75),
+      new THREE.MeshBasicMaterial({ map:makeApronGateTex(101+gIdx), transparent:true, depthWrite:false }));
+    gateMark.rotation.x = -Math.PI/2; gateMark.rotation.z = Math.PI/2;
+    gateMark.position.set(-207, 0.06, bz - 13); airportGroup.add(gateMark);
     colliders.push({ x:-210, z:bz, rx:19, rz:4.0 });
     if(gIdx < 5){
       var jet = buildWideBodyAirliner(parkedLiveries[gIdx]);
-      // Align aircraft L1 door snugly with CIMC accordion canopy
-      jet.position.set(53.2, 0, 2.8); jet.rotation.y = Math.PI; br.add(jet);
+      jet.position.set(-174.8, 0, bz + 2.8); jet.rotation.y = Math.PI; airportGroup.add(jet);
       colliders.push({ x:-175, z:bz+2.8, rx:22, rz:14 });
     }
   }
+  // Dashed service-lane markings run between the terminal and the bridge bogies.
+  var lanePaint = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.16, 3.6), whiteMat, 140);
+  for(var lane=0; lane<2; lane++){
+    for(var mark=0; mark<70; mark++){
+      dummy.position.set(lane === 0 ? -222 : -213, 0.055, 509 + mark*4.8);
+      dummy.rotation.set(-Math.PI/2, 0, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+      lanePaint.setMatrixAt(lane*70 + mark, dummy.matrix);
+    }
+  }
+  airportGroup.add(lanePaint);
+  // Ground-support models are stationary scenery and share the airport asset factory.
+  [
+    { id:'airportBus', x:-218, z:568 },
+    { id:'deicingTruck', x:-216, z:680 }
+  ].forEach(function(spec){
+    var unit = airportAssets.createGroundVehicle(THREE, airportMaterials, spec.id);
+    var label = makeGroundVehicleLabel(spec.id === 'airportBus' ? 'CIMC · AIRPORT BUS' : 'DEICING · GSE');
+    [-1, 1].forEach(function(side){
+      var decal = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.48), label);
+      decal.position.set(side*(spec.id === 'airportBus' ? 1.46 : 1.24), 1.91, -1.3);
+      decal.rotation.y = side*Math.PI/2; unit.add(decal);
+    });
+    unit.position.set(spec.x, 0.05, spec.z); airportGroup.add(unit);
+    colliders.push({ x:spec.x, z:spec.z, rx:2, rz:spec.id === 'airportBus' ? 6.4 : 4.6 });
+  });
 
   // Emergency Burning Airliner + 4 Realistic Fire Zones + Dynamic Orange Point Light
   var crashGroup = new THREE.Group(); scene.add(crashGroup);
@@ -1336,6 +1379,23 @@ function startSimulator(){
     return { tip:tip, aim:aim };
   }
 
+  // Readable, two-sided equipment labels are cosmetic scene details.
+  function makeEquipmentBadge(label, sub){
+    var c = document.createElement('canvas'); c.width = 512; c.height = 128;
+    var ctx = c.getContext('2d');
+    ctx.fillStyle = '#202832'; ctx.fillRect(0, 0, 512, 128);
+    ctx.fillStyle = '#e3000f'; ctx.fillRect(0, 0, 14, 128);
+    ctx.fillStyle = '#f1f5f9'; ctx.font = '900 51px Helvetica,Arial,sans-serif';
+    ctx.fillText(label, 30, 60, 464);
+    ctx.fillStyle = '#a9b8c8'; ctx.font = '700 23px Helvetica,Arial,sans-serif';
+    ctx.fillText(sub, 32, 99, 460);
+    return new THREE.MeshStandardMaterial({ map:srgb(new THREE.CanvasTexture(c)), roughness:0.54, metalness:0.12 });
+  }
+  function addEquipmentBadge(parent, material, side, x, y, z, width, height){
+    var badge = new THREE.Mesh(new THREE.PlaneGeometry(width, height), material);
+    badge.position.set(side*x, y, z); badge.rotation.y = side*Math.PI/2; parent.add(badge);
+  }
+
   // A) FRONT BUMPER MONITOR — Ziegler Low Attack (450mm Vertical Twin-Rail Lowering Mount)
   var frontRailFrame = new THREE.Group(); frontRailFrame.position.set(0, 1.15, 6.18); chassisBody.add(frontRailFrame);
   // Fixed twin vertical anthracite steel guide rails + crossbars
@@ -1376,6 +1436,12 @@ function startSimulator(){
 
   // B1) ZT-8000 HIGH-FLOW ROOF MONITOR (Mutually Exclusive with HRET)
   var ztGroup = new THREE.Group(); ztGroup.position.set(0, 3.68, 2.05); chassisBody.add(ztGroup);
+  ztGroup.add(new THREE.Mesh(new THREE.BoxGeometry(1.13, 0.09, 1.12), anthMat).translateY(0.005));
+  [-0.46, 0.46].forEach(function(x){
+    [-0.46, 0.46].forEach(function(z){
+      ztGroup.add(new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.045, 6), chromeMat).translateX(x).translateY(0.072).translateZ(z));
+    });
+  });
   // Reinforced dark-grey roof pedestal + bolted slew flange
   ztGroup.add(new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.46, 0.26, 16), anthMat).translateY(0.13));
   ztGroup.add(new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.08, 16), darkMetalMat).translateY(0.29));
@@ -1400,6 +1466,15 @@ function startSimulator(){
     ztPitch.add(new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.04, 10), new THREE.MeshBasicMaterial({ color:0xf8fafc })).translateX(lx).translateY(0.22).translateZ(0.40).rotateX(Math.PI/2));
   });
   var ztAnchors = makeNozzleAnchors(ztPitch, 1.24);
+  var ztBadge = makeEquipmentBadge('ZT SERIES', 'ZIEGLER · ROOF');
+  var equipmentTrim = new THREE.MeshStandardMaterial({ color:0x9ba9b7, roughness:0.34, metalness:0.55 });
+  var trimRing = new THREE.Mesh(new THREE.TorusGeometry(0.39, 0.025, 8, 24), equipmentTrim);
+  trimRing.rotation.x = Math.PI/2; trimRing.position.y = 0.27; ztGroup.add(trimRing);
+  [-1, 1].forEach(function(side){
+    var plate = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.19, 0.59), anthMat);
+    plate.position.set(side*0.19, 0.01, 0.37); ztPitch.add(plate);
+    addEquipmentBadge(ztPitch, ztBadge, side, 0.215, 0.01, 0.37, 0.54, 0.14);
+  });
   ztGroup.visible = true;
 
   // B2) Z-ATTACK 2-STAGE HRET PIERCING BOOM (Turntable, Lower Boom, Upper Jib, Dynamic Hydraulic Rams, Auto-Leveling Piercing Head)
@@ -1414,11 +1489,32 @@ function startSimulator(){
 
   // Lower Main Boom (Charcoal-black #23272e with silver stripe, external stainless pipe & drag chain)
   var hretStage1 = new THREE.Group(); hretStage1.position.set(0, 0.46, 0.10); hretYaw.add(hretStage1);
+  hretStage1.name = 'Z-Attack lower section';
   var boomBlackMat = new THREE.MeshStandardMaterial({ color:0x23272e, roughness:0.44, metalness:0.48 });
+  var fairingMat = new THREE.MeshStandardMaterial({ color:0x39414b, roughness:0.40, metalness:0.42 });
+  function addBoomPanel(parent, side, points, innerX){
+    var shape = new THREE.Shape(); shape.moveTo(points[0][0], points[0][1]);
+    for(var i=1;i<points.length;i++) shape.lineTo(points[i][0], points[i][1]);
+    shape.closePath();
+    var panel = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth:0.035, bevelEnabled:false }), fairingMat);
+    panel.rotation.y = -Math.PI/2; panel.position.x = side > 0 ? innerX + 0.035 : -innerX;
+    parent.add(panel);
+  }
   hretStage1.add(new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.38, 4.8), boomBlackMat).translateZ(2.3));
   hretStage1.add(new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.07, 4.3), chromeMat).translateY(0.09).translateZ(2.3));
-  hretStage1.add(new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.058, 4.5, 10), chromeMat).rotateX(Math.PI/2).translateX(0.25).translateZ(2.3));
+  hretStage1.add(new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.058, 4.5, 10), chromeMat).translateX(0.25).translateZ(2.3).rotateX(Math.PI/2));
   hretStage1.add(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 4.4), darkMetalMat).translateX(-0.24).translateZ(2.3));
+  var attackBadge = makeEquipmentBadge('Z-ATTACK', 'ZIEGLER · HRET');
+  var warningTrim = new THREE.MeshStandardMaterial({ color:0xe8b82b, roughness:0.48 });
+  [-1, 1].forEach(function(side){
+    // Surface trim and identification remain attached to the illustrated boom.
+    addBoomPanel(hretStage1, side, [[0.22,-0.12],[0.48,0.22],[4.12,0.22],[4.48,0.04],[4.38,-0.16],[0.42,-0.19]], 0.205);
+    hretStage1.add(new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.055, 4.25), equipmentTrim)
+      .translateX(side*0.24).translateY(0.17).translateZ(2.3));
+    hretStage1.add(new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.045, 4.25), warningTrim)
+      .translateX(side*0.24).translateY(-0.15).translateZ(2.3));
+    addEquipmentBadge(hretStage1, attackBadge, side, 0.265, 0, 2.45, 1.28, 0.25);
+  });
 
   // Twin dynamically-tracked main lift cylinders
   var cylPinsBase = [new THREE.Vector3(-0.30, 0.16, 0.52), new THREE.Vector3(0.30, 0.16, 0.52)];
@@ -1432,9 +1528,13 @@ function startSimulator(){
 
   // Upper Articulated Jib Boom + Knuckle Pin + Elbow Hydraulic Cylinder
   var hretJib = new THREE.Group(); hretJib.position.set(0, 0.04, 4.65); hretStage1.add(hretJib);
+  hretJib.name = 'Z-Attack upper section';
   hretJib.add(new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.46, 12), redCastMat).rotateZ(Math.PI/2));
   hretJib.add(new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.26, 4.2), boomBlackMat).translateZ(2.05));
-  hretJib.add(new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 4.0, 8), chromeMat).rotateX(Math.PI/2).translateX(0.18).translateZ(2.0));
+  hretJib.add(new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 4.0, 8), chromeMat).translateX(0.18).translateZ(2.0).rotateX(Math.PI/2));
+  [-1, 1].forEach(function(side){
+    addBoomPanel(hretJib, side, [[0.18,-0.09],[0.38,0.15],[3.62,0.15],[3.96,0.03],[3.78,-0.11]], 0.135);
+  });
 
   // Auto-Leveling Piercing & Monitor Head
   var hretLeveler = new THREE.Group(); hretLeveler.position.set(0, 0, 4.15); hretJib.add(hretLeveler);
@@ -1444,7 +1544,7 @@ function startSimulator(){
   hretTipPitch.add(new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.05, 0.70), castAlumMat).translateY(0.21));
   hretTipPitch.add(new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.05, 0.70), castAlumMat).translateY(-0.21));
   // Co-axial high-flow monitor nozzle
-  hretTipPitch.add(new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.112, 0.96, 14), chromeMat).rotateX(Math.PI/2).translateY(-0.04).translateZ(0.68));
+  hretTipPitch.add(new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.112, 0.96, 14), chromeMat).translateY(-0.04).translateZ(0.68).rotateX(Math.PI/2));
   hretTipPitch.add(new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.018, 8, 14), redCastMat).translateY(-0.04).translateZ(1.14));
   // Hardened-steel beveled piercing lance on forward-thrust slide rail
   var pierceSpike = new THREE.Group(); pierceSpike.position.set(-0.20, 0.06, 0.45);
@@ -1677,7 +1777,7 @@ function startSimulator(){
     equip:'zt', turretMode:'roof', agent:'water', low450:false,
     firing:false, lockFire:false, autoAim:false,
     turretYaw:0, turretPitch:0.14,
-    hretPreset:'stow', hretElev:0.06, hretJibAng:0.0, hretElevT:0.06, hretJibT:0.0,
+    hretPreset:'stow', hretElev:0.06, hretJibAng:2.75, hretElevT:0.06, hretJibT:2.75,
     water:100, foam:100, powder:100,
     beacon:true, sirenMode:0, horn:false, flir:false, wiperOn:false, selfp:false,
     weather:0, camMode:0, cabSeat:'driver',
@@ -1687,6 +1787,47 @@ function startSimulator(){
     dronePos:new THREE.Vector3(18, 12, -16), droneYaw:0.5, dronePitch:-0.2
   };
   var snapChase = true;
+  var airportView = false, selectedBridge = 0, snapAirport = true;
+  var airportOrbit = { yaw:2.15, pitch:0.40, distance:44 };
+
+  function syncBridgePanel(){
+    var pose = airportBridges[selectedBridge].getTarget();
+    document.getElementById('bridge-gate').value = String(selectedBridge);
+    document.getElementById('bridge-yaw').value = String(pose.yawDegrees);
+    document.getElementById('bridge-extension').value = String(pose.extensionM);
+    document.getElementById('bridge-yaw-value').textContent = pose.yawDegrees + '°';
+    document.getElementById('bridge-extension-value').textContent = pose.extensionM + ' m';
+  }
+  function setAirportView(active){
+    airportView = active;
+    document.getElementById('hud').classList.toggle('airport-view', active);
+    document.getElementById('airport-panel').classList.toggle('open', active);
+    document.getElementById('btn-airport').classList.toggle('active', active);
+    document.getElementById('cab-pill').style.display = active ? 'none' : '';
+    document.getElementById('turret-crosshair').style.display = active ? 'none' : '';
+    document.getElementById('drawer-sys').classList.add('collapsed');
+    clearAllInputs();
+    if(active){
+      state.speed = 0; state.revHoldTimer = 0; snapAirport = true; syncBridgePanel();
+    } else snapChase = true;
+  }
+  document.getElementById('btn-airport').addEventListener('click', function(){ setAirportView(!airportView); });
+  document.getElementById('btn-airport-exit').addEventListener('click', function(){ setAirportView(false); });
+  document.getElementById('bridge-gate').addEventListener('change', function(){
+    var index = Number(this.value);
+    if(Number.isInteger(index) && index >= 0 && index < airportBridges.length){
+      selectedBridge = index; snapAirport = true; syncBridgePanel();
+    }
+  });
+  document.getElementById('bridge-yaw').addEventListener('input', function(){
+    airportBridges[selectedBridge].setPose({ yawDegrees:Number(this.value) }); syncBridgePanel();
+  });
+  document.getElementById('bridge-extension').addEventListener('input', function(){
+    airportBridges[selectedBridge].setPose({ extensionM:Number(this.value) }); syncBridgePanel();
+  });
+  document.getElementById('btn-bridge-reset').addEventListener('click', function(){
+    airportBridges[selectedBridge].setPose({ yawDegrees:0, extensionM:0 }); syncBridgePanel();
+  });
 
   function clearAllInputs(){
     state.codes = {}; state.analogSteer = 0;
@@ -1733,6 +1874,7 @@ function startSimulator(){
 
   // Desktop Keyboard (e.code immune to IME/CapsLock)
   window.addEventListener('keydown', function(e){
+    if(airportView){ if(e.code === 'Escape') setAirportView(false); return; }
     state.codes[e.code] = true;
     if(e.code==='Space'||e.code==='ArrowUp'||e.code==='ArrowDown'||e.code==='ArrowLeft'||e.code==='ArrowRight') e.preventDefault();
     if(e.code==='Space'){ if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); state.firing = true; }
@@ -1765,7 +1907,9 @@ function startSimulator(){
     if(e.pointerId !== camDrag.id) return;
     var dx = (e.clientX - camDrag.x)*0.006, dy = (e.clientY - camDrag.y)*0.006;
     camDrag.x = e.clientX; camDrag.y = e.clientY;
-    if(state.dragMode === 'turret'){
+    if(airportView){
+      airportOrbit.yaw -= dx; airportOrbit.pitch = Math.max(0.08, Math.min(1.25, airportOrbit.pitch + dy));
+    } else if(state.dragMode === 'turret'){
       state.autoAim = false; document.getElementById('btn-auto-aim').classList.remove('active');
       state.turretYaw   = Math.max(-1.65, Math.min(1.65, state.turretYaw - dx*1.1));
       state.turretPitch = Math.max(-0.24, Math.min(1.08, state.turretPitch - dy*0.9));
@@ -1778,7 +1922,8 @@ function startSimulator(){
     }
   });
   renderer.domElement.addEventListener('wheel', function(e){
-    state.orbitDist = Math.max(8, Math.min(54, state.orbitDist + e.deltaY*0.015));
+    if(airportView) airportOrbit.distance = Math.max(16, Math.min(95, airportOrbit.distance + e.deltaY*0.04));
+    else state.orbitDist = Math.max(8, Math.min(54, state.orbitDist + e.deltaY*0.015));
   }, { passive:true });
 
   // Mobile Analog Steering Slider (Smooth Proportional + Auto Return-to-Center)
@@ -1868,7 +2013,7 @@ function startSimulator(){
     b.addEventListener('click', function(){
       var p = b.getAttribute('data-preset'); state.hretPreset = p;
       document.querySelectorAll('[data-preset]').forEach(function(x){ x.classList.toggle('active', x===b); });
-      var map = { stow:[0.06, 0.0], low:[0.28, -0.22], high:[1.02, -0.18], pierce:[0.56, -0.45] }[p];
+      var map = { stow:[0.06, 2.75], low:[0.28, -0.22], high:[1.02, -0.18], pierce:[0.56, -0.45] }[p];
       state.hretElevT = map[0]; state.hretJibT = map[1];
     });
   });
@@ -2048,6 +2193,7 @@ function startSimulator(){
     requestAnimationFrame(animate);
     var dt = Math.min(clock.getDelta(), 0.05);
     simTime += dt;
+    airportBridges.forEach(function(bridge){ bridge.advance(dt); });
     jetFlowTex.offset.y -= dt * 4.5;
     if(audio.airBrakeCool > 0) audio.airBrakeCool -= dt;
 
@@ -2168,7 +2314,7 @@ function startSimulator(){
     // Sync Joysticks, Wipers, Strobes, Airport Beacons
     joyL.rotation.z = state.turretYaw * 0.25; joyL.rotation.x = -state.turretPitch * 0.35;
     joyR.rotation.z = state.turretYaw * 0.25; joyR.rotation.x = -state.turretPitch * 0.35;
-    var isFiring = (state.firing || state.lockFire) && ((state.agent==='water'&&state.water>0)||(state.agent==='foam'&&state.foam>0)||(state.agent==='powder'&&state.powder>0));
+    var isFiring = !airportView && (state.firing || state.lockFire) && ((state.agent==='water'&&state.water>0)||(state.agent==='foam'&&state.foam>0)||(state.agent==='powder'&&state.powder>0));
     document.getElementById('btn-fire').classList.toggle('firing', isFiring);
     var wipeAng = (isFiring || state.wiperOn) ? 0.65 + Math.sin(simTime*6.2)*0.55 : 1.20;
     wipers[0].rotation.z = wipeAng; wipers[1].rotation.z = wipeAng;
@@ -2266,7 +2412,17 @@ function startSimulator(){
     fireInst.instanceMatrix.needsUpdate = true; smokeInst.instanceMatrix.needsUpdate = true;
 
     // 5. CAMERA MODES
-    if(state.camMode === 0){
+    if(airportView){
+      var bridgeFocus = airportBridges[selectedBridge].getFocus();
+      var bridgeOffset = new THREE.Vector3(
+        Math.sin(airportOrbit.yaw)*Math.cos(airportOrbit.pitch), Math.sin(airportOrbit.pitch),
+        Math.cos(airportOrbit.yaw)*Math.cos(airportOrbit.pitch)
+      ).multiplyScalar(airportOrbit.distance);
+      var bridgeCamera = bridgeFocus.clone().add(bridgeOffset);
+      if(snapAirport){ camera.position.copy(bridgeCamera); snapAirport = false; }
+      else camera.position.lerp(bridgeCamera, Math.min(1, dt*7));
+      camera.lookAt(bridgeFocus);
+    } else if(state.camMode === 0){
       var off = new THREE.Vector3(Math.sin(state.orbitYaw)*Math.cos(state.orbitPitch), Math.sin(state.orbitPitch), Math.cos(state.orbitYaw)*Math.cos(state.orbitPitch)).multiplyScalar(state.orbitDist);
       off.applyAxisAngle(_up, state.heading);
       var chasePosition = truckRoot.position.clone().add(new THREE.Vector3(0,3.2,0)).add(off);
@@ -2293,6 +2449,11 @@ function startSimulator(){
       var fwd = new THREE.Vector3(Math.sin(state.droneYaw)*Math.cos(state.dronePitch), Math.sin(state.dronePitch), Math.cos(state.droneYaw)*Math.cos(state.dronePitch));
       camera.position.copy(state.dronePos); camera.lookAt(state.dronePos.clone().add(fwd));
     }
+
+    // Keep the directional shadow area around the vehicle or selected bridge.
+    var lightingFocus = airportView ? bridgeFocus : truckRoot.position;
+    sunLight.target.position.copy(lightingFocus);
+    sunLight.position.set(lightingFocus.x + 140, lightingFocus.y + 220, lightingFocus.z + 120);
 
     // 6. REALISTIC WEB AUDIO SYNTHESIS UPDATE
     var distToFire = truckRoot.position.distanceTo(crashGroup.position);
