@@ -1,8 +1,43 @@
-# Firefighting Simulator
+<div align="center">
 
-基于 Three.js 的机场消防与地面保障场景模拟器。项目以 ZIEGLER Z-Class Z8 8×8 为车辆参考，提供浏览器驾驶、场景巡览、设备示意动画和触屏控制。航站楼与登机桥的外观参考中集天达资料。
+# 🚒 Firefighting Simulator
 
-**使用范围**　项目用于交互展示和软件开发。车辆动力学、灭火效果及登机桥姿态均为简化示意，未经过制造商认证，不适用于真实消防培训或机场运行决策。
+**基于 Three.js 的机场消防与地面保障场景模拟器**
+
+<p>
+  <a href="https://firefightingsimulator.github.io/">
+    <img src="https://img.shields.io/badge/Live_Demo-Online-success?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Live Demo" />
+  </a>
+  <img src="https://img.shields.io/badge/Three.js-000000?style=for-the-badge&logo=threedotjs&logoColor=white" alt="Three.js" />
+  <img src="https://img.shields.io/badge/WebGL-990000?style=for-the-badge&logo=webgl&logoColor=white" alt="WebGL" />
+  <img src="https://img.shields.io/badge/Touch_Ready-Supported-blue?style=for-the-badge&logo=materialdesign&logoColor=white" alt="Touch Ready" />
+  <a href="https://github.com/firefightingsimulator/firefightingsimulator.github.io">
+    <img src="https://img.shields.io/github/stars/firefightingsimulator/firefightingsimulator.github.io?style=for-the-badge&logo=github" alt="GitHub Stars" />
+  </a>
+</p>
+
+<br />
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="resource/demo1.png" alt="Demo 1" width="100%" />
+    </td>
+    <td width="50%" align="center">
+      <img src="resource/demo2.png" alt="Demo 2" width="100%" />
+    </td>
+  </tr>
+</table>
+
+</div>
+
+---
+
+## 📖 项目简介
+
+基于 Three.js 的机场消防与地面保障场景模拟器。项目以中集集团（A股代码：000039，H股代码：02039）成员，中集天达全资子公司德国齐格勒集团 ZIEGLER Z-Class Z8 8×8 为车辆参考，提供浏览器驾驶、场景巡览、设备示意动画和触屏控制。航站楼与登机桥的外观参考中集天达资料。
+
+> **⚠️ 使用范围** 项目用于交互展示和软件开发。车辆动力学、灭火效果及登机桥姿态均为简化示意，未经过制造商认证，不适用于真实消防培训或机场运行决策。
 
 ## 功能
 
