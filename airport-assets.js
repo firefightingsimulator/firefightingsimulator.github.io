@@ -56,11 +56,13 @@
   }
 
   // A curved terminal roof, glazed elevations and repeated structural members.
-  function createTerminal(THREE, materials) {
+  function createTerminal(THREE, materials, length) {
     var m = materials, h = helpers(THREE), group = new THREE.Group();
+    length = Number.isFinite(length) && length >= 25 ? length : 354;
+    var bayCount = Math.floor(length / 12.65), roofHalf = length / 2 + 4;
     group.name = 'Terminal T1';
-    h.box(group, m.concrete, 0, 9.8, 0, 58, 19.6, 354);
-    h.box(group, m.steel, 0, 1.0, 0, 59, 2, 356);
+    h.box(group, m.concrete, 0, 9.8, 0, 58, 19.6, length);
+    h.box(group, m.steel, 0, 1.0, 0, 59, 2, length + 2);
 
     function instances(geometry, material, transforms, colors) {
       var mesh = new THREE.InstancedMesh(geometry, material, transforms.length);
@@ -76,8 +78,8 @@
     var panes = [], shades = [], posts = [], rails = [];
     var palette = [0xe3edf6, 0xcbdde9, 0xd7e6f0, 0xe9f1f8];
     [-1, 1].forEach(function (side) {
-      for (var bay = 0; bay < 28; bay++) {
-        var z = -171 + bay * 12.65;
+      for (var bay = 0; bay < bayCount; bay++) {
+        var z = (bay - (bayCount - 1) / 2) * 12.65;
         for (var floor = 0; floor < 3; floor++) {
           panes.push([side * 29.16, 5.2 + floor * 5.1, z]);
           shades.push(palette[(bay * 3 + floor + (side > 0 ? 1 : 0)) % palette.length]);
@@ -88,21 +90,21 @@
     });
     instances(new THREE.BoxGeometry(0.25, 4.35, 11.9), m.facade, panes, shades);
     instances(new THREE.BoxGeometry(0.65, 16.3, 0.24), m.steel, posts);
-    instances(new THREE.BoxGeometry(0.75, 0.22, 352.5), m.steel, rails);
+    instances(new THREE.BoxGeometry(0.75, 0.22, length - 1.5), m.steel, rails);
     [-1, 1].forEach(function (side) {
       [7.7, 12.8].forEach(function (y) {
-        h.box(group, m.window, side*29.31, y - 0.3, 0, 0.2, 0.34, 352.5);
+        h.box(group, m.window, side*29.31, y - 0.3, 0, 0.2, 0.34, length - 1.5);
       });
     });
-    h.box(group, m.blue, 29.5, 19.1, 0, 1.0, 0.42, 357);
-    h.box(group, m.blue, -29.5, 19.1, 0, 1.0, 0.42, 357);
+    h.box(group, m.blue, 29.5, 19.1, 0, 1.0, 0.42, length + 3);
+    h.box(group, m.blue, -29.5, 19.1, 0, 1.0, 0.42, length + 3);
 
     function roofY(x) { return 19.8 + 4.4 * (1 - (x / 33) * (x / 33)); }
     function roofSurface(x0, x1, material, lift) {
       var vertices = [], indices = [], steps = 20;
       for (var i = 0; i <= steps; i++) {
         var x = x0 + (x1 - x0) * i / steps, y = roofY(x) + lift;
-        vertices.push(x, y, -181, x, y, 181);
+        vertices.push(x, y, -roofHalf, x, y, roofHalf);
         if (i < steps) { var n = i * 2; indices.push(n, n+1, n+2, n+1, n+3, n+2); }
       }
       var geometry = new THREE.BufferGeometry();
@@ -113,7 +115,7 @@
     roofSurface(-33, 33, m.roof, 0);
     roofSurface(-8, 8, m.window, 0.12);
     var ribs = [];
-    for (var rz = -180; rz <= 180; rz += 9) {
+    for (var rz = -roofHalf + 1; rz <= roofHalf - 1; rz += 9) {
       for (var rx = -33; rx < 33; rx += 6) {
         var a = new THREE.Vector3(rx, roofY(rx) + 0.22, rz);
         var b = new THREE.Vector3(rx + 6, roofY(rx + 6) + 0.22, rz);

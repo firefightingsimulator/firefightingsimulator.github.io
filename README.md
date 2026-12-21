@@ -10,6 +10,7 @@
 - **车顶设备**　可切换 Z-Turret 顶部水炮与 Z-Attack 选装臂，提供外观细节和示意姿态。
 - **机场场景**　跑道、滑行道、T1 航站楼、六座登机桥、停机位、飞机和可重置的火情。
 - **登机桥巡览**　选择机位，环视桥体，调整水平转角和伸缩偏移，或复位当前桥。
+- **客机展示**　使用无品牌的曲面机身、分片驾驶舱玻璃、后掠机翼、发动机和起落架。各机位采用抽象配色与模拟编号。
 - **地勤展示**　机场巴士和飞机除冰车作为静态场景模型出现。
 - **交互体验**　五种车辆视角、键鼠和触屏控制、场景光照、声音及状态显示。
 
@@ -19,13 +20,14 @@
 
 ```bash
 npm run dev
+$env:Path = "C:\Users\li.jil\AppData\Roaming\fnm\node-versions\v26.15.1\installation;$env:Path"; npm run dev
 ```
 
 使用浏览器打开 [http://localhost:8000](http://localhost:8000)。此命令需要 Node.js 和 Python 3，也可用其他静态 HTTP 服务器提供项目根目录。
 
 ### GitHub Pages
 
-1. 将 `index.html`、`three.min.js`、`vehicle-config.js`、`airport-assets.js`、`favicon.svg` 和 `.nojekyll` 放在同一目录。
+1. 将 `index.html`、`three.min.js`、`vehicle-config.js`、`airport-assets.js`、`aircraft-model.js`、`favicon.svg` 和 `.nojekyll` 放在同一目录。
 2. 在仓库 **Settings → Pages** 中选择 **Deploy from a branch**。
 3. 选择包含网站文件的分支和目录，保存后访问 Pages 提供的地址。
 
@@ -42,10 +44,10 @@ npm run dev
 | `1`–`5` | 切换车辆视角 |
 | `P` / `M` / `R` | 驻车 / 切换介质 / 补充余量 |
 | `E` / `H` / `F` | 切换警笛 / 气笛 / 切换自动瞄准 |
-| **机场巡览** | 选择 GATE 101–106，拖动环视，使用滑块调整桥体示意姿态 |
+| **机场巡览** | 选择 GATE 101–106，切换登机桥或飞机视图，拖动环视。106 号机位暂无飞机 |
 | `Esc` | 退出机场巡览，返回驾驶 |
 
-点击仪表上的 **D/R** 可在停车后切换挡位。触屏建议横屏，使用左侧转向、右侧踏板和操作按钮。右上角菜单提供设备、视角、涂装和场景设置。进入机场巡览时，车辆会停下。
+点击仪表上的 **D/R** 可在停车后切换挡位。手机竖屏和横屏均可使用左侧转向、右侧踏板及操作按钮。拖动场景环视，双指捏合缩放。右上角的 **视角** 可依次切换车辆视角。菜单和巡览面板支持滚动，巡览面板可收起。进入机场巡览时，车辆会停下。
 
 ## 参考资料与实现范围
 
@@ -57,6 +59,8 @@ npm run dev
 
 Z8 数据表列出 ZT-6000 屋顶水炮，以及选装的 ZT-8000 和 Z-Attack 17。模型中的标识、几何细节、运动范围和响应采用示意设计。机场巴士与除冰车为通用场景模型，未按具体产品型号或工程尺寸复刻。桥体滑块不会模拟真实设备的联锁或靠桥流程。
 
+客机为通用程序化模型，参考 [NASA 飞机部件介绍](https://www.nasa.gov/aeronautics/aeronautics-stem/bga/airplane-parts-and-function/)和[机翼几何介绍](https://www.nasa.gov/aeronautics/aeronautics-stem/bga/wing-geometry/)。机身不显示真实航空公司名称、飞机制造商名称或真实注册号。外形和尺寸仅供场景展示。
+
 ## 项目结构
 
 ```text
@@ -64,6 +68,7 @@ Z8 数据表列出 ZT-6000 屋顶水炮，以及选装的 ZT-8000 和 Z-Attack 1
 ├── index.html           # 场景装配、界面、控制与渲染循环
 ├── vehicle-config.js    # Z8 参考数据与简化驾驶参数
 ├── airport-assets.js    # 航站楼、登机桥、地勤模型与产品目录
+├── aircraft-model.js    # 匿名客机曲面、配色与场景模型
 ├── three.min.js         # 本地 Three.js r128
 ├── favicon.svg         # 网站图标
 ├── resource/           # 车辆和机场设备参考资料
@@ -97,7 +102,7 @@ AirportAssets.registerGroundVehicle('cateringTruck', function (group, shapes, ma
 npm test
 ```
 
-测试覆盖脚本加载、控件引用、车辆参数、驾驶状态、机场模型、桥体独立姿态与巡览交互。运行时测试使用模拟渲染器覆盖桌面和移动尺寸。模型变更后，建议在 WebGL 浏览器中检查车辆视角、涂装、桥体巡览和触屏布局。真实移动设备仍需单独验证。
+测试覆盖脚本加载、控件引用、车辆参数、驾驶状态、机场模型、匿名飞机几何、桥体独立姿态与巡览交互。运行时测试使用模拟渲染器覆盖桌面、手机横竖屏、触控释放与缩放。模型变更后，建议在 WebGL 浏览器中检查车辆视角、涂装、桥体巡览和触屏布局。真实移动设备仍需单独验证。
 
 Codex 工作约定见 [AGENTS.md](AGENTS.md)。更新模型或参数时，请同步维护测试和资料说明。
 
