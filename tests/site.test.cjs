@@ -19,7 +19,7 @@ test('inline scripts compile and local scripts exist in dependency order', () =>
       assert.doesNotThrow(() => new vm.Script(body, { filename: 'index.html' }));
     }
   }
-  assert.deepEqual(local, ['three.min.js', 'vehicle-config.js']);
+  assert.deepEqual(local, ['three.min.js', 'vehicle-config.js', 'airport-assets.js']);
 });
 
 test('static element IDs are unique and referenced controls exist', () => {

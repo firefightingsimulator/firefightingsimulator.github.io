@@ -5,6 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const three = require('../three.min.js');
 const vehicle = require('../vehicle-config.js');
+const airport = require('../airport-assets.js');
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/gi)].map(match => match[1]);
@@ -58,7 +59,7 @@ function canvas() {
 
 function startPreview(width, height) {
   const elements = new Map(), frames = [];
-  let renders = 0;
+  let renders = 0, lastScene;
   const document = Object.assign(eventTarget(), {
     getElementById(id) {
       if (!elements.has(id)) elements.set(id, element());
@@ -72,6 +73,7 @@ function startPreview(width, height) {
     setPixelRatio() {}
     setSize() {}
     render(scene, camera) {
+      lastScene = scene;
       assert.ok(scene.isScene && camera.isCamera);
       assert.ok(camera.position.toArray().every(Number.isFinite));
       renders++;
@@ -82,7 +84,7 @@ function startPreview(width, height) {
   const THREE = { ...three, WebGLRenderer:Renderer, Clock };
   const navigator = { userAgent:width < 860 ? 'Mobile' : 'Desktop' };
   const window = Object.assign(eventTarget(), {
-    THREE, Z8Vehicle:vehicle, document, innerWidth:width, innerHeight:height, devicePixelRatio:1
+    THREE, Z8Vehicle:vehicle, AirportAssets:airport, document, innerWidth:width, innerHeight:height, devicePixelRatio:1
   });
   const context = vm.createContext({
     window, document, navigator, THREE, Event,
@@ -97,7 +99,8 @@ function startPreview(width, height) {
   return {
     window, document,
     frame() { const next = frames.shift(); assert.ok(next, 'Animation frame scheduled'); next(); },
-    get renders() { return renders; }
+    get renders() { return renders; },
+    get scene() { return lastScene; }
   };
 }
 
@@ -113,4 +116,44 @@ test('scene initializes and driving updates the HUD on desktop and mobile', () =
     assert.ok(preview.document.getElementById('cab-pill').classList.contains('show'));
     assert.ok(preview.renders > 20);
   }
+});
+
+test('illustrated boom trim stays within its local section', () => {
+  const preview = startPreview(1280, 720);
+  for (const name of ['Z-Attack lower section', 'Z-Attack upper section']) {
+    const section = preview.scene.getObjectByName(name);
+    assert.ok(section);
+    const longCylinders = section.children.filter(child =>
+      child.geometry?.type === 'CylinderGeometry' && child.geometry.parameters.height > 3.9);
+    assert.ok(longCylinders.length > 0);
+    for (const trim of longCylinders) {
+      assert.ok(trim.position.z > 1.5 && trim.position.z < 2.7);
+      assert.ok(Math.abs(trim.position.y) < 0.3);
+    }
+  }
+});
+
+test('airport inspection opens, switches gates and returns to driving', () => {
+  const preview = startPreview(1280, 720);
+  const get = id => preview.document.getElementById(id);
+  get('btn-airport').dispatchEvent({ type:'click' });
+  assert.ok(get('airport-panel').classList.contains('open'));
+  assert.equal(get('bridge-yaw').value, '0');
+  get('bridge-yaw').value = '8';
+  get('bridge-yaw').dispatchEvent({ type:'input' });
+  assert.equal(get('bridge-yaw-value').textContent, '8°');
+  get('bridge-gate').value = '2';
+  get('bridge-gate').dispatchEvent({ type:'change' });
+  assert.equal(get('bridge-yaw').value, '0');
+  get('bridge-gate').value = '0';
+  get('bridge-gate').dispatchEvent({ type:'change' });
+  assert.equal(get('bridge-yaw').value, '8');
+  get('btn-bridge-reset').dispatchEvent({ type:'click' });
+  assert.equal(get('bridge-yaw').value, '0');
+  preview.frame();
+  preview.window.dispatchEvent({ type:'keydown', code:'Escape' });
+  assert.ok(!get('airport-panel').classList.contains('open'));
+  preview.window.dispatchEvent({ type:'keydown', code:'KeyW', preventDefault() {} });
+  for (let i=0;i<5;i++) preview.frame();
+  assert.ok(Number(get('speed-val').textContent) > 0);
 });
