@@ -1018,7 +1018,7 @@ function startSimulator(){
   placeCrashSite(360);
 
   /* ============================================================
-     5. ZIEGLER Z8 8×8 CHASSIS, Z-CAB AiR 1+4 INTERIOR & ACCURATE WATER CANNONS
+     5. ZIEGLER Z8 8×8 CHASSIS AND Z-CAB AiR 1+5 CAB
      ============================================================ */
   var truckRoot = new THREE.Group(); truckRoot.name='Z8 vehicle'; scene.add(truckRoot);
   var chassisBody = new THREE.Group(); truckRoot.add(chassisBody);
@@ -1030,7 +1030,14 @@ function startSimulator(){
   var chromeMat    = new THREE.MeshStandardMaterial({ color:0xE8EEF5, roughness:0.14, metalness:0.90 });
   var redCastMat   = new THREE.MeshStandardMaterial({ color:0xE3000F, roughness:0.28, metalness:0.24 });
   var dashMat      = new THREE.MeshStandardMaterial({ color:0x161920, roughness:0.65 });
-  var glassMat     = new THREE.MeshStandardMaterial({ color:0x93c5fd, transparent:true, opacity:0.24, roughness:0.08, metalness:0.15, depthWrite:false });
+  var glassMat     = new THREE.MeshStandardMaterial({ color:0x7694a8, transparent:true, opacity:0.34, roughness:0.10, metalness:0.10, depthWrite:false });
+  var seatMat      = new THREE.MeshStandardMaterial({ color:0x303943, roughness:0.88 });
+  var seatInsertMat= new THREE.MeshStandardMaterial({ color:0x46515c, roughness:0.92 });
+  var seatBeltMat  = new THREE.MeshStandardMaterial({ color:0x8c969f, roughness:0.82 });
+  var doorPaintMat = new THREE.MeshStandardMaterial({ color:0xd20b13, roughness:0.30, metalness:0.16 });
+  var doorSeamMat  = new THREE.MeshStandardMaterial({ color:0x651419, roughness:0.72, metalness:0.10 });
+  var rubberMat    = new THREE.MeshStandardMaterial({ color:0x171b20, roughness:0.86 });
+  var lcdFrameMat  = new THREE.MeshStandardMaterial({ color:0x080c11, roughness:0.44, metalness:0.16 });
 
   // Side profiles use local X = -Z, then rotate onto the vehicle's side.
   function sideShape(points){
@@ -1092,8 +1099,32 @@ function startSimulator(){
     .translateY(bodyTopY).translateZ((bodyFrontZ+bodyRearZ)/2));
   chassisBody.add(new THREE.Mesh(new THREE.PlaneGeometry(2.98, bodyTopY-bodyBottomY), rearMat)
     .translateY((bodyTopY+bodyBottomY)/2).translateZ(bodyRearZ-0.007).rotateY(Math.PI));
+  // Schematic rear pump face: two capped hose connections and a compact control panel.
+  var rearMetalMat = new THREE.MeshStandardMaterial({ color:0x9ca8b1, roughness:0.34, metalness:0.72, side:THREE.DoubleSide });
+  var rearCapMat = new THREE.MeshStandardMaterial({ color:0x343b43, roughness:0.48, metalness:0.38, side:THREE.DoubleSide });
+  [-0.55,0.55].forEach(function(rx){
+    var flange = new THREE.Mesh(new THREE.CylinderGeometry(0.27,0.27,0.045,24), rearMetalMat);
+    flange.position.set(rx,3.07,-6.055); flange.rotation.x = -Math.PI/2; chassisBody.add(flange);
+    var cap = new THREE.Mesh(new THREE.CylinderGeometry(0.19,0.19,0.052,20), rearCapMat);
+    cap.position.set(rx,3.07,-6.087); cap.rotation.x = -Math.PI/2; chassisBody.add(cap);
+    var ring = new THREE.Mesh(new THREE.TorusGeometry(0.225,0.018,7,24), rearMetalMat);
+    ring.position.set(rx,3.07,-6.118); chassisBody.add(ring);
+    for(var boltIndex=0;boltIndex<6;boltIndex++){
+      var ba = boltIndex*Math.PI/3;
+      var bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.018,0.018,0.022,8), rearMetalMat);
+      bolt.position.set(rx+0.235*Math.cos(ba),3.07+0.235*Math.sin(ba),-6.122);
+      bolt.rotation.x = -Math.PI/2; chassisBody.add(bolt);
+    }
+  });
+  chassisBody.add(new THREE.Mesh(new THREE.BoxGeometry(0.72,0.30,0.07), anthMat).translateY(3.43).translateZ(-6.055));
+  chassisBody.add(new THREE.Mesh(new THREE.BoxGeometry(0.42,0.13,0.02), new THREE.MeshBasicMaterial({ color:0x16333a }))
+    .translateY(3.45).translateZ(-6.099));
+  [-0.22,0.22].forEach(function(rx){
+    chassisBody.add(new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,0.035,10), redCastMat)
+      .translateX(rx).translateY(3.26).translateZ(-6.10).rotateX(-Math.PI/2));
+  });
 
-  // Raised shutter frames and slats, with a lower equipment bay between axle groups.
+  // Raised equipment shutters and lower pump/service bays.
   var shutterMat = new THREE.MeshStandardMaterial({ color:0x343b43, roughness:0.56, metalness:0.42 });
   var shutterInset = new THREE.MeshStandardMaterial({ color:0x15191e, roughness:0.76 });
   chassisBody.add(new THREE.Mesh(new THREE.BoxGeometry(2.95, 0.82, 2.76), anthMat)
@@ -1121,7 +1152,17 @@ function startSimulator(){
       chassisBody.add(slats);
       chassisBody.add(new THREE.Mesh(new THREE.BoxGeometry(0.045,0.07,0.25), darkMetalMat)
         .translateX(x+side*0.075).translateY(p.y-p.height/2+0.12).translateZ(p.z));
+      [-1,1].forEach(function(edge){
+        chassisBody.add(new THREE.Mesh(new THREE.BoxGeometry(0.025,0.10,0.07), darkMetalMat)
+          .translateX(x+side*0.083).translateY(p.y+edge*(p.height/2-0.11)).translateZ(p.z));
+      });
     });
+    chassisBody.add(new THREE.Mesh(new THREE.BoxGeometry(0.06,0.08,7.92), darkMetalMat)
+      .translateX(side*1.53).translateY(1.34).translateZ(-1.30));
+    for(var marker=0;marker<7;marker++){
+      chassisBody.add(new THREE.Mesh(new THREE.BoxGeometry(0.025,0.10,0.34), new THREE.MeshBasicMaterial({ color:0xe6e7dc }))
+        .translateX(side*1.565).translateY(1.45).translateZ(2.15-marker*1.15));
+    }
   });
 
   [-1.42, 1.42].forEach(function(rx){
@@ -1157,6 +1198,19 @@ function startSimulator(){
   var frontGrilleMat = new THREE.MeshStandardMaterial({ map:makeFrontGrilleTex('fmo'), roughness:0.38 });
   chassisBody.add(new THREE.Mesh(new THREE.PlaneGeometry(2.44, 0.72), frontGrilleMat)
     .translateY(1.79).translateZ(5.84).rotateX(0.30));
+  var headlampBezelMat = new THREE.MeshStandardMaterial({ color:0x222831, roughness:0.46, metalness:0.30 });
+  var headlampLensMat = new THREE.MeshStandardMaterial({ color:0xe8f2f5, emissive:0x28333b, roughness:0.18, metalness:0.22 });
+  var markerLensMat = new THREE.MeshStandardMaterial({ color:0xffb33e, emissive:0x48210b, roughness:0.24 });
+  [-1,1].forEach(function(side){
+    var lamp = new THREE.Group(); lamp.position.set(side*1.22, 1.84, 5.91); chassisBody.add(lamp);
+    lamp.add(new THREE.Mesh(new THREE.BoxGeometry(0.36,0.26,0.09), headlampBezelMat));
+    [-0.085,0.085].forEach(function(dx){
+      var lens = new THREE.Mesh(new THREE.CylinderGeometry(0.078,0.078,0.025,16), headlampLensMat);
+      lens.position.set(dx,0,0.057); lens.rotation.x = Math.PI/2; lamp.add(lens);
+    });
+    var markerLens = new THREE.Mesh(new THREE.BoxGeometry(0.055,0.14,0.025), markerLensMat);
+    markerLens.position.set(side*0.125,0,0.063); lamp.add(markerLens);
+  });
   chassisBody.add(new THREE.Mesh(new THREE.BoxGeometry(2.98, 0.20, 2.02), bodyPaintMat).translateY(3.65).translateZ(3.85));
 
   var windshieldGroup = new THREE.Group();
@@ -1194,12 +1248,29 @@ function startSimulator(){
     frameBar(5.83,2.20,4.84,3.58,bodyPaintMat);
     frameBar(3.00,2.29,5.83,2.20,anthMat);
     frameBar(3.00,3.58,4.84,3.58,bodyPaintMat);
-    // Door handle, entry steps and mirror housings.
-    chassisBody.add(new THREE.Mesh(new THREE.BoxGeometry(0.055,0.08,0.28),darkMetalMat)
-      .translateX(side*1.52).translateY(2.10).translateZ(4.14));
+    // Front door skin, shut line, inset handle and lower sill match the cab drawing.
+    var doorSkin = sideShape([[3.92,1.44],[3.92,2.25],[5.82,2.20],[5.72,1.43],[4.24,1.39]]);
+    addProfileShell(doorSkin,0.018,doorPaintMat,side*1.505);
+    chassisBody.add(new THREE.Mesh(new THREE.BoxGeometry(0.022,0.84,0.018),doorSeamMat)
+      .translateX(side*1.522).translateY(1.84).translateZ(3.92));
+    chassisBody.add(new THREE.Mesh(new THREE.BoxGeometry(0.035,0.14,0.32),darkMetalMat)
+      .translateX(side*1.526).translateY(2.08).translateZ(4.28));
+    chassisBody.add(new THREE.Mesh(new THREE.BoxGeometry(0.018,0.035,0.19),chromeMat)
+      .translateX(side*1.548).translateY(2.09).translateZ(4.28));
+    chassisBody.add(new THREE.Mesh(new THREE.BoxGeometry(0.07,0.12,1.63),anthMat)
+      .translateX(side*1.525).translateY(1.39).translateZ(4.88));
+    // Two access steps sit below the door, with visible anti-slip ribs and braces.
     [0.62,0.98].forEach(function(y){
       chassisBody.add(new THREE.Mesh(new THREE.BoxGeometry(0.34,0.09,0.76),castAlumMat)
         .translateX(side*1.47).translateY(y).translateZ(4.78));
+      for(var rib=0;rib<4;rib++){
+        chassisBody.add(new THREE.Mesh(new THREE.BoxGeometry(0.28,0.012,0.025),darkMetalMat)
+          .translateX(side*1.47).translateY(y+0.052).translateZ(4.52+rib*0.17));
+      }
+      chassisBody.add(new THREE.Mesh(new THREE.BoxGeometry(0.055,0.27,0.06),darkMetalMat)
+        .translateX(side*1.47).translateY(y+0.19).translateZ(4.45));
+      chassisBody.add(new THREE.Mesh(new THREE.BoxGeometry(0.055,0.27,0.06),darkMetalMat)
+        .translateX(side*1.47).translateY(y+0.19).translateZ(5.11));
     });
     chassisBody.add(new THREE.Mesh(new THREE.BoxGeometry(0.31,0.055,0.07),anthMat)
       .translateX(side*1.62).translateY(3.18).translateZ(5.15));
@@ -1209,46 +1280,139 @@ function startSimulator(){
       .translateX(side*1.87).translateY(3.04).translateZ(5.15));
   });
 
-  // Z-Cab AiR 1+4 Interior (Digital Cockpit, Live Z-Control, ECE-R46 Mirrors, SCBA Seats, 3 Helmets)
+  // The data sheet lists room for up to 1+5 crew. Six seats are shown as a
+  // visual reference; detailed controls and seat trim are illustrative.
   var interior = new THREE.Group(); chassisBody.add(interior);
   interior.add(new THREE.Mesh(new THREE.BoxGeometry(2.74, 0.08, 2.88), dashMat).translateY(1.58).translateZ(4.12));
-  interior.add(new THREE.Mesh(new THREE.BoxGeometry(2.72, 0.56, 0.72), dashMat).translateY(2.08).translateZ(5.18));
-  interior.add(new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.42, 0.82), new THREE.MeshStandardMaterial({ color:0x64748b, roughness:0.35, metalness:0.65 })).translateY(2.04).translateZ(4.68).rotateX(0.22));
+  interior.add(new THREE.Mesh(new THREE.BoxGeometry(2.72, 0.42, 0.72), dashMat).translateY(1.92).translateZ(5.18));
+  interior.add(new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.38, 0.82), new THREE.MeshStandardMaterial({ color:0x64748b, roughness:0.35, metalness:0.65 })).translateY(1.95).translateZ(4.68).rotateX(0.22));
   interior.add(new THREE.Mesh(new THREE.BoxGeometry(2.54, 0.14, 0.42), dashMat).translateY(3.46).translateZ(4.95));
+  // Driver TFT cluster in a raised binnacle; the wheel now sits behind its lower edge.
+  interior.add(new THREE.Mesh(new THREE.BoxGeometry(0.60,0.34,0.12), lcdFrameMat)
+    .translateX(0.66).translateY(2.32).translateZ(4.84));
+  var dashCanvas = document.createElement('canvas'); dashCanvas.width = 640; dashCanvas.height = 240;
+  var dashCtx = dashCanvas.getContext('2d');
+  var dashTex = srgb(new THREE.CanvasTexture(dashCanvas));
+  var dashScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.48,0.18), new THREE.MeshBasicMaterial({ map:dashTex }));
+  dashScreen.position.set(0.66,2.32,4.765); dashScreen.rotation.y = Math.PI; dashScreen.rotation.x = 0.28; interior.add(dashScreen);
+
+  // A separate compact pump/agent status display keeps the driver cluster uncluttered.
+  var pumpCanvas = document.createElement('canvas'); pumpCanvas.width = 384; pumpCanvas.height = 160;
+  var pumpCtx = pumpCanvas.getContext('2d');
+  pumpCtx.fillStyle = '#0b1118'; pumpCtx.fillRect(0,0,384,160);
+  pumpCtx.fillStyle = '#e3000f'; pumpCtx.fillRect(0,0,384,7);
+  pumpCtx.fillStyle = '#dce6ed'; pumpCtx.font = '700 24px Arial'; pumpCtx.fillText('Z-CONTROL',18,43);
+  pumpCtx.fillStyle = '#8fa3b3'; pumpCtx.font = '600 16px Arial'; pumpCtx.fillText('AGENT / MONITOR',18,68);
+  pumpCtx.fillStyle = '#1e2a35'; pumpCtx.fillRect(18,88,348,48);
+  pumpCtx.fillStyle = '#42c8cf'; pumpCtx.fillRect(28,101,12,22);
+  pumpCtx.fillStyle = '#dce6ed'; pumpCtx.font = '700 16px Arial'; pumpCtx.fillText('SELECTED SYSTEM',52,117);
+  pumpCtx.fillStyle = '#e7b832'; pumpCtx.font = '700 16px Arial'; pumpCtx.fillText('READY',286,117);
+  interior.add(new THREE.Mesh(new THREE.BoxGeometry(0.62,0.30,0.12),lcdFrameMat)
+    .translateX(-0.56).translateY(2.32).translateZ(4.84));
+  var pumpScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.54,0.225), new THREE.MeshBasicMaterial({ map:srgb(new THREE.CanvasTexture(pumpCanvas)) }));
+  pumpScreen.position.set(-0.56,2.32,4.765); pumpScreen.rotation.y = Math.PI; pumpScreen.rotation.x = 0.28; interior.add(pumpScreen);
+
+  [-1.27,1.27].forEach(function(vx){
+    for(var vent=0;vent<4;vent++){
+      interior.add(new THREE.Mesh(new THREE.BoxGeometry(0.17,0.018,0.022), darkMetalMat)
+        .translateX(vx).translateY(2.16-vent*0.047).translateZ(4.77));
+    }
+  });
+  var dashSwitchMat = new THREE.MeshStandardMaterial({ color:0x87919b, roughness:0.52, metalness:0.20 });
+  for(var sw=0;sw<8;sw++){
+    var switchMat = sw%3===0 ? redCastMat : dashSwitchMat;
+    interior.add(new THREE.Mesh(new THREE.BoxGeometry(0.055,0.055,0.035), switchMat)
+      .translateX(-0.82+sw*0.105).translateY(2.08).translateZ(4.77));
+  }
+  interior.add(new THREE.Mesh(new THREE.BoxGeometry(0.91,0.09,0.045), anthMat).translateX(-0.45).translateY(2.08).translateZ(4.79));
   [-1.30, 1.30].forEach(function(mx){
     interior.add(new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.32, 0.04), new THREE.MeshBasicMaterial({ color:0x38bdf8 })).translateX(mx).translateY(2.86).translateZ(5.18).rotateY(mx>0?-0.45:0.45));
   });
-  var dashCanvas = document.createElement('canvas'); dashCanvas.width = 512; dashCanvas.height = 128;
-  var dashCtx = dashCanvas.getContext('2d');
-  var dashTex = srgb(new THREE.CanvasTexture(dashCanvas));
-  var dashScreen = new THREE.Mesh(new THREE.PlaneGeometry(1.48, 0.30), new THREE.MeshBasicMaterial({ map:dashTex }));
-  dashScreen.position.set(0.28, 2.40, 4.82); dashScreen.rotation.y = Math.PI; dashScreen.rotation.x = 0.32; interior.add(dashScreen);
-
-  var steerWheel = new THREE.Group(); steerWheel.position.set(0.66, 2.26, 4.74); steerWheel.rotation.x = 0.55;
-  steerWheel.add(new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.024, 8, 20), anthMat));
-  steerWheel.add(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.04, 12), redCastMat).rotateX(Math.PI/2));
+  var steerWheel = new THREE.Group(); steerWheel.position.set(0.66, 2.02, 4.55); steerWheel.rotation.x = 0.55;
+  steerWheel.add(new THREE.Mesh(new THREE.TorusGeometry(0.21,0.018,10,32),rubberMat));
+  steerWheel.add(new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.065,0.40,12),darkMetalMat).translateZ(0.19).rotateX(Math.PI/2));
+  steerWheel.add(new THREE.Mesh(new THREE.CylinderGeometry(0.058,0.058,0.045,16),anthMat).rotateX(Math.PI/2));
+  steerWheel.add(new THREE.Mesh(new THREE.BoxGeometry(0.026,0.17,0.022),castAlumMat).translateY(0.085));
+  [-1,1].forEach(function(side){
+    var spoke = new THREE.Mesh(new THREE.BoxGeometry(0.025,0.205,0.022),castAlumMat);
+    spoke.position.set(side*0.075,-0.075,0); spoke.rotation.z = side*0.62; steerWheel.add(spoke);
+    var stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,0.20,8),darkMetalMat);
+    stalk.position.set(side*0.14,0.02,0.045); stalk.rotation.z = side*Math.PI/2; steerWheel.add(stalk);
+    steerWheel.add(new THREE.Mesh(new THREE.SphereGeometry(0.018,8,6),side>0?redCastMat:castAlumMat)
+      .translateX(side*0.23).translateY(0.02).translateZ(0.045));
+  });
   interior.add(steerWheel);
 
-  var joyL = new THREE.Group(); joyL.position.set(0.18, 2.12, 4.52);
-  joyL.add(new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.022, 0.18, 8), anthMat).translateY(0.09));
-  joyL.add(new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), redCastMat).translateY(0.19));
-  interior.add(joyL);
-  var joyR = new THREE.Group(); joyR.position.set(-0.18, 2.12, 4.52);
-  joyR.add(new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.022, 0.18, 8), anthMat).translateY(0.09));
-  joyR.add(new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), redCastMat).translateY(0.19));
-  interior.add(joyR);
+  var gearSelector = new THREE.Group(); gearSelector.position.set(-0.38,1.91,4.08);
+  gearSelector.add(new THREE.Mesh(new THREE.BoxGeometry(0.19,0.045,0.22),lcdFrameMat).translateY(0.025));
+  gearSelector.add(new THREE.Mesh(new THREE.CylinderGeometry(0.022,0.035,0.20,10),castAlumMat).translateY(0.14).rotateX(-0.15));
+  gearSelector.add(new THREE.Mesh(new THREE.SphereGeometry(0.055,12,10),rubberMat).translateY(0.25));
+  gearSelector.add(new THREE.Mesh(new THREE.BoxGeometry(0.025,0.025,0.025),redCastMat).translateY(0.29).translateZ(0.035));
+  interior.add(gearSelector);
 
-  [{x:0.66,z:4.24},{x:-0.66,z:4.24},{x:1.04,z:3.27},{x:0.35,z:3.27},{x:-0.35,z:3.27},{x:-1.04,z:3.27}].forEach(function(s){
-    var sg = new THREE.Group(); sg.position.set(s.x, 1.60, s.z);
-    sg.add(new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.14, 0.50), anthMat).translateY(0.36));
-    sg.add(new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.88, 0.14), anthMat).translateY(0.82).translateZ(-0.20));
-    sg.add(new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.72, 0.16), redCastMat).translateX(0.14).translateY(0.82).translateZ(-0.20).rotateZ(0.22));
-    sg.add(new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.54, 10), new THREE.MeshStandardMaterial({ color:0xFACC15, roughness:0.35 })).translateY(0.80).translateZ(-0.31));
+  var joyL = new THREE.Group(); joyL.position.set(-0.12,1.93,4.43);
+  joyL.add(new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.105,0.075,10),rubberMat).translateY(0.04));
+  joyL.add(new THREE.Mesh(new THREE.CylinderGeometry(0.020,0.027,0.20,10),darkMetalMat).translateY(0.17));
+  joyL.add(new THREE.Mesh(new THREE.SphereGeometry(0.055,12,10),rubberMat).translateY(0.285));
+  joyL.add(new THREE.Mesh(new THREE.SphereGeometry(0.018,8,8),redCastMat).translateX(0.025).translateY(0.31).translateZ(0.035));
+  interior.add(joyL);
+  var joyR = new THREE.Group(); joyR.position.set(-0.49,1.93,4.43);
+  joyR.add(new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.105,0.075,10),rubberMat).translateY(0.04));
+  joyR.add(new THREE.Mesh(new THREE.CylinderGeometry(0.020,0.027,0.20,10),darkMetalMat).translateY(0.17).rotateX(0.12));
+  joyR.add(new THREE.Mesh(new THREE.CylinderGeometry(0.047,0.052,0.075,10),anthMat).translateY(0.30));
+  joyR.add(new THREE.Mesh(new THREE.BoxGeometry(0.025,0.025,0.025),new THREE.MeshStandardMaterial({color:0xffb52e,roughness:0.36})).translateY(0.34).translateZ(0.02));
+  interior.add(joyR);
+  function addCabPedal(px, width){
+    var pedal = new THREE.Group(); pedal.position.set(px,1.67,4.99); pedal.rotation.x = -0.24;
+    pedal.add(new THREE.Mesh(new THREE.BoxGeometry(width,0.19,0.045),darkMetalMat).translateY(0.08));
+    for(var rib=0;rib<4;rib++){
+      pedal.add(new THREE.Mesh(new THREE.BoxGeometry(width*0.78,0.015,0.012),castAlumMat)
+        .translateY(0.015+rib*0.043).translateZ(0.028));
+    }
+    interior.add(pedal);
+  }
+  addCabPedal(0.49,0.13); addCabPedal(0.84,0.10);
+
+  function addCabinSeat(s, isFront){
+    var sg = new THREE.Group(); sg.position.set(s.x,1.60,s.z);
+    sg.add(new THREE.Mesh(new THREE.BoxGeometry(0.46,0.12,0.42), darkMetalMat).translateY(0.12));
+    sg.add(new THREE.Mesh(new THREE.BoxGeometry(0.50,0.17,0.50), seatMat).translateY(0.34));
+    sg.add(new THREE.Mesh(new THREE.BoxGeometry(0.39,0.045,0.37), seatInsertMat).translateY(0.43));
+    var back = new THREE.Mesh(new THREE.BoxGeometry(0.50,0.67,0.16), seatMat);
+    back.position.set(0,0.81,-0.18); back.rotation.x = -0.08; sg.add(back);
+    sg.add(new THREE.Mesh(new THREE.BoxGeometry(0.34,0.19,0.17), seatMat).translateY(1.25).translateZ(-0.24));
+    [-1,1].forEach(function(side){
+      sg.add(new THREE.Mesh(new THREE.BoxGeometry(0.09,0.53,0.19), seatInsertMat)
+        .translateX(side*0.205).translateY(0.82).translateZ(-0.17).rotateX(-0.08));
+      var strap = new THREE.Mesh(new THREE.BoxGeometry(0.034,0.52,0.025), seatBeltMat);
+      strap.position.set(side*0.145,0.72,0.04); strap.rotation.z = side*0.22; strap.rotation.x = -0.18; sg.add(strap);
+    });
+    sg.add(new THREE.Mesh(new THREE.BoxGeometry(0.38,0.035,0.025), seatBeltMat).translateY(0.48).translateZ(0.25));
+    sg.add(new THREE.Mesh(new THREE.BoxGeometry(0.075,0.075,0.045), redCastMat).translateY(0.49).translateZ(0.28));
+    if(isFront){
+      [-1,1].forEach(function(side){
+        sg.add(new THREE.Mesh(new THREE.BoxGeometry(0.22,0.055,0.16), anthMat)
+          .translateX(side*0.34).translateY(0.57).translateZ(-0.04));
+      });
+    }
     interior.add(sg);
-  });
+  }
+  [{x:0.66,z:4.24,front:true},{x:-0.66,z:4.24,front:true},
+    {x:1.04,z:3.27},{x:0.35,z:3.27},{x:-0.35,z:3.27},{x:-1.04,z:3.27}]
+    .forEach(function(s){ addCabinSeat(s,!!s.front); });
+  // Center console in the gap between the driver and front crew seat.
+  interior.add(new THREE.Mesh(new THREE.BoxGeometry(0.72,0.20,0.88), anthMat).translateX(-0.30).translateY(1.79).translateZ(4.15));
+  interior.add(new THREE.Mesh(new THREE.BoxGeometry(0.32,0.24,0.045), new THREE.MeshBasicMaterial({ color:0x42c8cf }))
+    .translateY(2.00).translateZ(4.455));
+  for(var cabButton=0;cabButton<5;cabButton++){
+    var cabSwitch = new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.025,0.028,10), cabButton%2?redCastMat:chromeMat);
+    cabSwitch.position.set(-0.12+cabButton*0.06,1.80,4.45); cabSwitch.rotation.x = Math.PI/2; interior.add(cabSwitch);
+  }
   interior.add(new THREE.Mesh(new THREE.BoxGeometry(2.64, 0.06, 0.12), dashMat).translateY(3.26).translateZ(3.05));
   [-0.75, 0, 0.75].forEach(function(hx){
-    interior.add(new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8, 0, Math.PI*2, 0, Math.PI*0.65), redCastMat).translateX(hx).translateY(3.30).translateZ(3.05));
+    var helmetMat = new THREE.MeshStandardMaterial({ color:0xf2c631, roughness:0.46 });
+    interior.add(new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 8, 0, Math.PI*2, 0, Math.PI*0.62), helmetMat).translateX(hx).translateY(3.32).translateZ(3.05));
+    interior.add(new THREE.Mesh(new THREE.BoxGeometry(0.23,0.028,0.14), darkMetalMat).translateX(hx).translateY(3.28).translateZ(3.10));
   });
 
   // Beacons, Brake & Reverse Lights
@@ -1310,8 +1474,17 @@ function startSimulator(){
   });
 
   /* ============================================================
-     6. ACCURATE, HIGH-DETAIL 3D WATER CANNONS (OFFICIAL ZIEGLER)
+     6. FRONT AND ROOF MONITORS, PLUS OPTIONAL Z-ATTACK BOOM
      ============================================================ */
+  // The brochure provides visual references, while the joints and hose routes
+  // below are simplified scene geometry rather than a production drawing.
+  var monitorHoseMat = new THREE.MeshStandardMaterial({ color:0x20262d, roughness:0.70, metalness:0.12 });
+  var equipmentTrim = new THREE.MeshStandardMaterial({ color:0x9ba9b7, roughness:0.34, metalness:0.55 });
+  function addMonitorHose(parent, points, radius){
+    var curve = new THREE.CatmullRomCurve3(points);
+    var hose = new THREE.Mesh(new THREE.TubeGeometry(curve,20,radius || 0.026,7,false), monitorHoseMat);
+    hose.castShadow = true; parent.add(hose); return hose;
+  }
   function makeNozzleAnchors(parent, zLen){
     var tip = new THREE.Object3D(); tip.position.set(0, 0, zLen); parent.add(tip);
     var aim = new THREE.Object3D(); aim.position.set(0, 0, zLen + 1.0); parent.add(aim);
@@ -1335,7 +1508,7 @@ function startSimulator(){
     badge.position.set(side*x, y, z); badge.rotation.y = side*Math.PI/2; parent.add(badge);
   }
 
-  // A) FRONT BUMPER MONITOR — Ziegler Low Attack (450mm Vertical Twin-Rail Lowering Mount)
+  // A) Front bumper monitor and illustrative Low Attack travel.
   var frontRailFrame = new THREE.Group(); frontRailFrame.position.set(0, 1.15, 6.18); chassisBody.add(frontRailFrame);
   // Fixed twin vertical anthracite steel guide rails + crossbars
   [-0.26, 0.26].forEach(function(rx){
@@ -1359,21 +1532,22 @@ function startSimulator(){
   frontYaw.add(new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.16, 12), darkMetalMat).translateX(-0.17).translateY(0.36).rotateZ(Math.PI/2));
 
   var frontPitch = new THREE.Group(); frontPitch.position.set(0, 0.36, 0.02); frontYaw.add(frontPitch);
-  // Central trunnion hub + tapered aluminum water/foam barrel + flared bell-shaped foam-aspirator shroud
+  // Tapered waterway, outlet lip, and clamp rings.
   frontPitch.add(new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.24, 12), castAlumMat).rotateZ(Math.PI/2));
   frontPitch.add(new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.092, 0.62, 14), castAlumMat).translateZ(0.32).rotateX(Math.PI/2));
   frontPitch.add(new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.072, 0.24, 16), chromeMat).translateZ(0.72).rotateX(Math.PI/2));
   frontPitch.add(new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.016, 8, 16), redCastMat).translateZ(0.84));
-  // Parallel Dry-Chemical Powder (DCP) side barrel
-  frontPitch.add(new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.044, 0.68, 10), new THREE.MeshStandardMaterial({ color:0xFACC15, roughness:0.38 })).translateX(-0.13).translateZ(0.34).rotateX(Math.PI/2));
-  // Top-mounted dual-LED work light pod + thermal/optical camera block
-  frontPitch.add(new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.09, 0.14), darkMetalMat).translateY(0.13).translateZ(0.22));
-  [-0.06, 0.06].forEach(function(lx){
-    frontPitch.add(new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.03, 10), new THREE.MeshBasicMaterial({ color:0xe0f2fe })).translateX(lx).translateY(0.13).translateZ(0.30).rotateX(Math.PI/2));
+  [0.10,0.48,0.68].forEach(function(z){
+    frontPitch.add(new THREE.Mesh(new THREE.TorusGeometry(z>0.60?0.090:0.076,0.012,7,14), equipmentTrim).translateZ(z));
   });
+  addMonitorHose(frontPitch,[new THREE.Vector3(0.15,-0.07,-0.04),new THREE.Vector3(0.23,-0.10,0.12),new THREE.Vector3(0.22,-0.10,0.38),new THREE.Vector3(0.16,-0.06,0.55)],0.022);
+  // Small work-light block; no unverified sensor or secondary agent is modeled.
+  frontPitch.add(new THREE.Mesh(new THREE.BoxGeometry(0.20,0.08,0.12), darkMetalMat).translateY(0.13).translateZ(0.20));
+  var frontWorkLamp = new THREE.Mesh(new THREE.BoxGeometry(0.13,0.045,0.016), headlampLensMat);
+  frontWorkLamp.position.set(0,0.13,0.269); frontPitch.add(frontWorkLamp);
   var frontAnchors = makeNozzleAnchors(frontPitch, 0.88);
 
-  // B1) ZT-8000 HIGH-FLOW ROOF MONITOR (Mutually Exclusive with HRET)
+  // B1) Roof Z-Turret monitor. The data sheet lists the ZT-6000 and optional ZT-8000.
   var ztGroup = new THREE.Group(); ztGroup.position.set(0, 3.68, 2.05); chassisBody.add(ztGroup);
   ztGroup.add(new THREE.Mesh(new THREE.BoxGeometry(1.13, 0.09, 1.12), anthMat).translateY(0.005));
   [-0.46, 0.46].forEach(function(x){
@@ -1385,28 +1559,32 @@ function startSimulator(){
   ztGroup.add(new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.46, 0.26, 16), anthMat).translateY(0.13));
   ztGroup.add(new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.08, 16), darkMetalMat).translateY(0.29));
   var ztYaw = new THREE.Group(); ztYaw.position.y = 0.33; ztGroup.add(ztYaw);
-  // Balanced Twin-Elbow Cast-Aluminum Yoke + Dual Side Gearbox Drums
+  // Fork yoke, trunnion bearings and two compact slew/elevation housings.
   ztYaw.add(new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.24, 16), castAlumMat).translateY(0.12));
-  [-0.24, 0.24].forEach(function(yx){
-    ztYaw.add(new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.068, 10, 14, Math.PI*0.65), castAlumMat).translateX(yx).translateY(0.30).rotateY(Math.PI/2));
-    ztYaw.add(new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.14, 14), darkMetalMat).translateX(yx*1.32).translateY(0.46).rotateZ(Math.PI/2));
-    ztYaw.add(new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.16, 12), redCastMat).translateX(yx*1.36).translateY(0.46).rotateZ(Math.PI/2));
+  [-1,1].forEach(function(side){
+    var fork = new THREE.Mesh(new THREE.BoxGeometry(0.09,0.48,0.15), castAlumMat);
+    fork.position.set(side*0.25,0.43,0.04); fork.rotation.z = side*0.06; ztYaw.add(fork);
+    var pivot = new THREE.Mesh(new THREE.CylinderGeometry(0.115,0.115,0.10,14), darkMetalMat);
+    pivot.position.set(side*0.29,0.48,0.12); pivot.rotation.z = Math.PI/2; ztYaw.add(pivot);
+    var motor = new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.075,0.15,12), redCastMat);
+    motor.position.set(side*0.37,0.48,0.12); motor.rotation.z = Math.PI/2; ztYaw.add(motor);
   });
   var ztPitch = new THREE.Group(); ztPitch.position.y = 0.46; ztYaw.add(ztPitch);
-  // Dual-stage muscular water/foam barrel + ribbed air-aspirating foam sleeve + tapered tip
+  // Cast nozzle body, stepped barrel and outlet ring.
   ztPitch.add(new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.26, 0.42), redCastMat));
   ztPitch.add(new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.135, 0.72, 16), castAlumMat).translateZ(0.42).rotateX(Math.PI/2));
   ztPitch.add(new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.110, 0.44, 16), chromeMat).translateZ(0.96).rotateX(Math.PI/2));
   ztPitch.add(new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.022, 8, 16), redCastMat).translateZ(1.18));
-  // Parallel dry-powder tube + top twin LED searchlights & laser rangefinder pod
-  ztPitch.add(new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.062, 0.92, 10), new THREE.MeshStandardMaterial({ color:0xFACC15, roughness:0.38 })).translateX(-0.22).translateZ(0.52).rotateX(Math.PI/2));
-  ztPitch.add(new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.12, 0.22), darkMetalMat).translateY(0.22).translateZ(0.28));
-  [-0.10, 0.10].forEach(function(lx){
-    ztPitch.add(new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.04, 10), new THREE.MeshBasicMaterial({ color:0xf8fafc })).translateX(lx).translateY(0.22).translateZ(0.40).rotateX(Math.PI/2));
+  [0.15,0.30,0.62,0.82].forEach(function(z){
+    var r = z>0.70?0.12:0.115;
+    ztPitch.add(new THREE.Mesh(new THREE.TorusGeometry(r,0.013,7,16), equipmentTrim).translateZ(z));
   });
+  ztPitch.add(new THREE.Mesh(new THREE.BoxGeometry(0.24,0.10,0.18), darkMetalMat).translateY(0.19).translateZ(0.23));
+  var ztWorkLamp = new THREE.Mesh(new THREE.BoxGeometry(0.14,0.05,0.018), headlampLensMat);
+  ztWorkLamp.position.set(0,0.19,0.326); ztPitch.add(ztWorkLamp);
+  addMonitorHose(ztPitch,[new THREE.Vector3(-0.19,-0.16,-0.12),new THREE.Vector3(-0.26,-0.08,0.06),new THREE.Vector3(-0.23,-0.04,0.28),new THREE.Vector3(-0.16,-0.02,0.44)],0.027);
   var ztAnchors = makeNozzleAnchors(ztPitch, 1.24);
-  var ztBadge = makeEquipmentBadge('ZT SERIES', 'ZIEGLER · ROOF');
-  var equipmentTrim = new THREE.MeshStandardMaterial({ color:0x9ba9b7, roughness:0.34, metalness:0.55 });
+  var ztBadge = makeEquipmentBadge('ZT-6000', 'ROOF MONITOR');
   var trimRing = new THREE.Mesh(new THREE.TorusGeometry(0.39, 0.025, 8, 24), equipmentTrim);
   trimRing.rotation.x = Math.PI/2; trimRing.position.y = 0.27; ztGroup.add(trimRing);
   [-1, 1].forEach(function(side){
@@ -1416,7 +1594,7 @@ function startSimulator(){
   });
   ztGroup.visible = true;
 
-  // B2) Z-ATTACK 2-STAGE HRET PIERCING BOOM (Turntable, Lower Boom, Upper Jib, Dynamic Hydraulic Rams, Auto-Leveling Piercing Head)
+  // B2) Simplified two-section articulated Z-Attack 17 LGA reference.
   var hretGroup = new THREE.Group(); hretGroup.position.set(0, 3.68, -0.75); hretGroup.visible = false; chassisBody.add(hretGroup);
   hretGroup.add(new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.60, 0.26, 18), darkMetalMat).translateY(0.13));
   var hretYaw = new THREE.Group(); hretYaw.position.y = 0.26; hretGroup.add(hretYaw);
@@ -1443,7 +1621,10 @@ function startSimulator(){
   hretStage1.add(new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.07, 4.3), chromeMat).translateY(0.09).translateZ(2.3));
   hretStage1.add(new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.058, 4.5, 10), chromeMat).translateX(0.25).translateZ(2.3).rotateX(Math.PI/2));
   hretStage1.add(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 4.4), darkMetalMat).translateX(-0.24).translateZ(2.3));
-  var attackBadge = makeEquipmentBadge('Z-ATTACK', 'ZIEGLER · HRET');
+  [-1,1].forEach(function(side){
+    addMonitorHose(hretStage1,[new THREE.Vector3(side*0.22,-0.13,0.28),new THREE.Vector3(side*0.24,-0.10,1.35),new THREE.Vector3(side*0.24,-0.10,3.10),new THREE.Vector3(side*0.22,-0.09,4.35)],0.022);
+  });
+  var attackBadge = makeEquipmentBadge('Z-ATTACK 17', 'PIERCING BOOM');
   var warningTrim = new THREE.MeshStandardMaterial({ color:0xe8b82b, roughness:0.48 });
   [-1, 1].forEach(function(side){
     // Surface trim and identification remain attached to the illustrated boom.
@@ -1471,29 +1652,47 @@ function startSimulator(){
   hretJib.add(new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.46, 12), redCastMat).rotateZ(Math.PI/2));
   hretJib.add(new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.26, 4.2), boomBlackMat).translateZ(2.05));
   hretJib.add(new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 4.0, 8), chromeMat).translateX(0.18).translateZ(2.0).rotateX(Math.PI/2));
+  hretJib.add(new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.14,0.52,12), darkMetalMat).rotateZ(Math.PI/2));
+  addMonitorHose(hretJib,[new THREE.Vector3(-0.15,-0.10,0.16),new THREE.Vector3(-0.16,-0.09,1.20),new THREE.Vector3(-0.16,-0.09,2.85),new THREE.Vector3(-0.12,-0.06,3.85)],0.020);
   [-1, 1].forEach(function(side){
     addBoomPanel(hretJib, side, [[0.18,-0.09],[0.38,0.15],[3.62,0.15],[3.96,0.03],[3.78,-0.11]], 0.135);
   });
 
-  // Auto-Leveling Piercing & Monitor Head
+  // Illustrative boom head with a monitor nozzle and piercing lance.
   var hretLeveler = new THREE.Group(); hretLeveler.position.set(0, 0, 4.15); hretJib.add(hretLeveler);
   var hretTipPitch = new THREE.Group(); hretLeveler.add(hretTipPitch);
   // Protective aluminum head guard frame + main housing
   hretTipPitch.add(new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.34, 0.62), redCastMat));
   hretTipPitch.add(new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.05, 0.70), castAlumMat).translateY(0.21));
   hretTipPitch.add(new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.05, 0.70), castAlumMat).translateY(-0.21));
-  // Co-axial high-flow monitor nozzle
-  hretTipPitch.add(new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.112, 0.96, 14), chromeMat).translateY(-0.04).translateZ(0.68).rotateX(Math.PI/2));
-  hretTipPitch.add(new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.018, 8, 14), redCastMat).translateY(-0.04).translateZ(1.14));
-  // Hardened-steel beveled piercing lance on forward-thrust slide rail
-  var pierceSpike = new THREE.Group(); pierceSpike.position.set(-0.20, 0.06, 0.45);
-  pierceSpike.add(new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.048, 0.85, 10), darkMetalMat).rotateX(Math.PI/2).translateZ(0.25));
-  pierceSpike.add(new THREE.Mesh(new THREE.ConeGeometry(0.052, 0.55, 8), chromeMat).rotateX(Math.PI/2).translateZ(0.92));
+  // Forward-facing high-flow nozzle and coaxial retaining rim.
+  var hretNozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.082,0.112,0.96,14),chromeMat);
+  hretNozzle.rotation.x = Math.PI/2; hretNozzle.position.set(0,-0.04,0.68); hretTipPitch.add(hretNozzle);
+  var hretNozzleRim = new THREE.Mesh(new THREE.TorusGeometry(0.088,0.018,8,14),redCastMat);
+  hretNozzleRim.position.set(0,-0.04,1.14); hretTipPitch.add(hretNozzleRim);
+  // The piercing lance shares the monitor bore centerline and retracts flush with its outlet.
+  var pierceSpike = new THREE.Group(); pierceSpike.position.set(0, -0.04, 0);
+  [-1,1].forEach(function(side){
+    hretTipPitch.add(new THREE.Mesh(new THREE.BoxGeometry(0.03,0.07,0.50),darkMetalMat)
+      .translateX(side*0.13).translateY(-0.04).translateZ(0.49));
+  });
+  // Open guide eyelets keep the lance visibly coaxial instead of blocking its shaft.
+  [0.30,0.56].forEach(function(z){
+    var guide = new THREE.Mesh(new THREE.TorusGeometry(0.064,0.010,8,14),castAlumMat);
+    guide.position.set(0,-0.04,z); hretTipPitch.add(guide);
+  });
+  var lanceShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.043,0.052,0.88,12),darkMetalMat);
+  lanceShaft.rotation.x = Math.PI/2; lanceShaft.position.set(0,0,0.57); pierceSpike.add(lanceShaft);
+  var lancePoint = new THREE.Mesh(new THREE.ConeGeometry(0.052,0.34,10),chromeMat);
+  lancePoint.rotation.x = Math.PI/2; lancePoint.position.set(0,0,0.99); pierceSpike.add(lancePoint);
+  var lanceCollar = new THREE.Mesh(new THREE.TorusGeometry(0.052,0.009,6,12),castAlumMat);
+  lanceCollar.position.set(0,0,0.18); pierceSpike.add(lanceCollar);
   hretTipPitch.add(pierceSpike);
-  // Twin LED spotlights + FLIR camera pod
+  // Compact aim/work-light block (equipment layout is illustrative).
   hretTipPitch.add(new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.16, 0.24), darkMetalMat).translateX(0.24).translateY(0.12).translateZ(0.22));
   [-0.14, 0.14].forEach(function(lx){
-    hretTipPitch.add(new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.04, 10), new THREE.MeshBasicMaterial({ color:0xe0f2fe })).rotateX(Math.PI/2).translateX(lx).translateY(0.16).translateZ(0.36));
+    var workLight = new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.045,0.04,10),new THREE.MeshBasicMaterial({color:0xe0f2fe}));
+    workLight.rotation.x = Math.PI/2; workLight.position.set(lx,0.16,0.36); hretTipPitch.add(workLight);
   });
   var hretAnchors = makeNozzleAnchors(hretTipPitch, 1.18);
 
@@ -2202,17 +2401,38 @@ function startSimulator(){
   }
 
   function updateDashCanvas(){
-    dashCtx.fillStyle = '#0A0F17'; dashCtx.fillRect(0,0,512,128);
-    dashCtx.fillStyle = '#E3000F'; dashCtx.fillRect(0,0,512,9);
+    dashCtx.fillStyle = '#09111a'; dashCtx.fillRect(0,0,640,240);
+    dashCtx.fillStyle = '#E3000F'; dashCtx.fillRect(0,0,640,9);
+    dashCtx.fillStyle = '#8294a4'; dashCtx.font = '700 17px Helvetica,Arial';
+    dashCtx.fillText('Z8  /  DIGITAL VEHICLE CLUSTER',20,39);
+    dashCtx.fillStyle = '#10b981'; dashCtx.font = '700 14px Helvetica,Arial';
+    dashCtx.fillText('SYSTEM READY',485,39);
+    dashCtx.fillStyle = '#23303c'; dashCtx.fillRect(18,54,300,142);
+    dashCtx.fillStyle = '#d7e2ea'; dashCtx.font = '600 16px Helvetica,Arial';
+    dashCtx.fillText('SPEED',34,81);
     var kmh = Math.round(Math.abs(state.speed)*3.6);
-    dashCtx.fillStyle = '#FFFFFF'; dashCtx.font = '900 42px Helvetica,Arial';
-    dashCtx.fillText(kmh + ' km/h', 18, 72);
-    dashCtx.fillStyle = '#38BDF8'; dashCtx.font = '700 18px Helvetica,Arial';
-    dashCtx.fillText('GEAR ' + (state.park?'P':state.gear) + ' · H₂O ' + Math.round(state.water) + '%', 18, 108);
-    dashCtx.fillStyle = '#10B981'; dashCtx.font = '700 18px Helvetica,Arial';
-    dashCtx.fillText('Z-CONTROL · ' + state.agent.toUpperCase(), 290, 62);
-    dashCtx.fillStyle = '#F59E0B';
-    dashCtx.fillText('TWIN DC16 · ' + vehicleRef.stageVPowerKw.toLocaleString('en-US') + ' kW', 290, 98);
+    dashCtx.fillStyle = '#ffffff'; dashCtx.font = '800 76px Helvetica,Arial';
+    dashCtx.fillText(String(kmh).padStart(2,'0'), 32, 157);
+    dashCtx.fillStyle = '#9eb0bd'; dashCtx.font = '700 20px Helvetica,Arial'; dashCtx.fillText('km/h',216,151);
+    dashCtx.fillStyle = '#0b151e'; dashCtx.fillRect(257,72,48,105);
+    dashCtx.fillStyle = '#8da0af'; dashCtx.font = '600 13px Helvetica,Arial'; dashCtx.fillText('GEAR',264,96);
+    dashCtx.fillStyle = '#42c8cf'; dashCtx.font = '800 42px Helvetica,Arial';
+    dashCtx.fillText(state.park?'P':state.gear,266,145);
+    dashCtx.fillStyle = '#14212b'; dashCtx.fillRect(337,54,285,142);
+    dashCtx.fillStyle = '#d7e2ea'; dashCtx.font = '700 16px Helvetica,Arial'; dashCtx.fillText('AGENT LEVELS',353,81);
+    var bars = [{label:'WATER',value:state.water,color:'#42c8cf'},
+      {label:'FOAM',value:state.foam,color:'#e6edf2'},
+      {label:'POWDER',value:state.powder,color:'#e8b832'}];
+    bars.forEach(function(row,i){
+      var y=104+i*29, pct=Math.max(0,Math.min(100,row.value));
+      dashCtx.fillStyle='#8495a2'; dashCtx.font='600 13px Helvetica,Arial'; dashCtx.fillText(row.label,353,y+4);
+      dashCtx.fillStyle='#0a1118'; dashCtx.fillRect(431,y-8,132,11);
+      dashCtx.fillStyle=row.color; dashCtx.fillRect(431,y-8,132*pct/100,11);
+      dashCtx.fillStyle='#d7e2ea'; dashCtx.font='600 13px Helvetica,Arial'; dashCtx.fillText(Math.round(pct)+'%',574,y+4);
+    });
+    dashCtx.fillStyle = '#7790a3'; dashCtx.font = '600 13px Helvetica,Arial';
+    dashCtx.fillText('ACTIVE AGENT  /  ' + state.agent.toUpperCase(),22,221);
+    dashCtx.fillStyle = '#e8b832'; dashCtx.fillText('CONTROL DISPLAY',472,221);
     dashTex.needsUpdate = true;
   }
 
@@ -2318,7 +2538,7 @@ function startSimulator(){
     hretJib.rotation.x = -state.hretJibAng;
     hretLeveler.rotation.x = stage1Pitch + state.hretJibAng; // Keeps head strictly horizontal!
     hretTipPitch.rotation.x = -state.turretPitch;
-    pierceSpike.position.z = THREE.MathUtils.lerp(pierceSpike.position.z, state.hretPreset === 'pierce' ? 0.88 : 0.45, Math.min(1, dt*5));
+    pierceSpike.position.z = THREE.MathUtils.lerp(pierceSpike.position.z, state.hretPreset === 'pierce' ? 0.50 : 0, Math.min(1, dt*5));
 
     hretYaw.updateMatrixWorld(true);
     for(var hc=0; hc<2; hc++){
@@ -2330,7 +2550,7 @@ function startSimulator(){
       hretCyls[hc].quaternion.setFromUnitVectors(_up, _cylB.clone().sub(_cylA).normalize());
     }
 
-    // ZT-8000 & Low Attack 450mm Front Monitor
+    // Roof monitor and Low Attack front monitor
     ztYaw.rotation.y = state.turretYaw;
     ztPitch.rotation.x = -state.turretPitch;
     frontCarriage.position.y = THREE.MathUtils.lerp(frontCarriage.position.y, state.low450 ? -0.31 : 0.14, Math.min(1, dt*6));
@@ -2462,7 +2682,7 @@ function startSimulator(){
       camera.position.copy(truckRoot.position).add(new THREE.Vector3(0,2.5,0)).add(o2);
       camera.lookAt(truckRoot.position.x, truckRoot.position.y + 2.2, truckRoot.position.z);
     } else if(state.camMode === 2){
-      var eyeLocal = state.cabSeat === 'crew' ? new THREE.Vector3(0.35, 2.78, 3.27) : new THREE.Vector3(0.66, 2.74, 4.24);
+      var eyeLocal = state.cabSeat === 'crew' ? new THREE.Vector3(0, 2.78, 3.55) : new THREE.Vector3(0.66, 2.74, 4.24);
       var lookDir = new THREE.Vector3(Math.sin(state.cabLookYaw)*Math.cos(state.cabLookPitch), Math.sin(state.cabLookPitch), Math.cos(state.cabLookYaw)*Math.cos(state.cabLookPitch));
       var lookLocal = eyeLocal.clone().addScaledVector(lookDir, 12);
       camera.position.copy(eyeLocal.applyMatrix4(chassisBody.matrixWorld));
