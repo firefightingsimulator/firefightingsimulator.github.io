@@ -1,137 +1,115 @@
-<div align="center">
+# Firefighting Simulator
 
-# 🚒 FIREFIGHTING SIMULATOR
-### ZIEGLER Z-CLASS · Z8 8×8 · ARFF
+基于 Three.js 的浏览器端机场消防车 3D 交互模拟器。项目以 ZIEGLER Z-Class Z8 8×8 为参考，提供车辆驾驶、机场场景、视角切换和简化的灭火效果。
 
-**An interactive airport rescue and firefighting experience**  
-*Drive. Respond. Aim. Suppress.*
+> 本项目用于交互展示和软件开发。车辆动力学、火情与设备效果均经过简化，不能用于真实消防培训或现场决策。
 
-[![Platform](https://img.shields.io/badge/Platform-WebGL%20%7C%20Browser-202b38?style=for-the-badge)](#requirements)
-[![Mobile](https://img.shields.io/badge/Controls-Desktop%20%2B%20Touch-e3000f?style=for-the-badge)](#controls)
-[![License](https://img.shields.io/badge/License-Proprietary-343a40?style=for-the-badge)](LICENSE)
+## 功能
 
-**[Overview](#overview) · [Features](#highlights) · [Controls](#controls) · [Deployment](#deployment) · [Deutsch](#deutsch) · [中文](#中文说明)**
+- **车辆** 四轴八轮模型、轮拱、轮胎纹理、模块化车身、驾驶室和多种涂装。
+- **驾驶** 加速、制动、倒车、驻车和随速度变化的转向响应。
+- **场景** 机场跑道、滑行道、航站楼、飞机及可重置的火情。
+- **交互** 五种视角、桌面键盘与鼠标、触控方向盘或滑块、踏板和系统菜单。
+- **显示** 车辆状态、介质余量、场景光照和声音。
 
-</div>
+## 快速开始
 
----
+运行模拟器需要支持 WebGL 的现代浏览器。项目使用本地 `three.min.js`，运行时无需加载 CDN。
 
-## Overview
+在项目目录运行
 
-**Firefighting Simulator | Ziegler Z-Class Z8 ARFF** is a browser-based 3D experience inspired by airport rescue and firefighting operations. Take control of a Z8 8×8-style airport fire vehicle, navigate a modeled airfield, position water and foam monitors, and respond to a simulated aircraft fire.
+```bash
+npm run dev
+```
 
-Built for accessibility across desktop and touch-enabled browsers, the simulator combines a detailed vehicle model, interactive systems, dynamic firefighting effects, and multiple camera perspectives in a lightweight static website.
-
-> **Simulation notice:** This is an interactive visualization, not an operational training system. Vehicle specifications, equipment behavior, fire dynamics, and performance figures shown in the experience must not be relied upon for real-world emergency operations.
-
-## Highlights
-
-| Area | Capabilities |
-|:--|:--|
-| **Vehicle** | Z-Class Z8 8×8-inspired ARFF vehicle, steering, acceleration, braking, reverse, parking brake |
-| **Firefighting** | Roof monitor, front monitor, dual discharge, Z-Attack-style piercing boom, selectable water / foam / dry powder |
-| **Incident** | Aircraft fire scenario, multiple fire zones, extinguishing effects, refill and incident reset |
-| **Environment** | Airport runway, taxiways, terminal, aircraft, jet bridges, lighting and weather modes |
-| **Views** | Chase, orbit, cab, nozzle aiming and drone perspectives |
-| **Systems** | Emergency lighting, siren, horn, thermal-style overlay, wipers and self-protection spray |
-| **Devices** | Keyboard and mouse on desktop; touch steering, pedals and action buttons on mobile |
-
-## Controls
-
-### Desktop
-
-| Input | Action |
-|:--|:--|
-| `W` / `S` | Accelerate / brake or reverse |
-| `A` / `D` | Steer |
-| `Space` | Discharge selected agent while held |
-| `←` `→` `↑` `↓` or `J` `L` `I` `K` | Aim monitor |
-| `1`–`5` | Change camera |
-| `E` | Cycle siren |
-| `H` | Horn |
-| `P` | Parking brake |
-| `M` | Cycle extinguishing agent |
-| `R` | Refill tanks |
-| `F` | Toggle automatic fire targeting |
-
-### Mobile / tablet
-
-- **Landscape orientation recommended.**
-- **Left:** proportional steering slider, virtual wheel, or directional buttons.
-- **Right:** throttle, brake/reverse, discharge, and agent selection.
-- **Top right:** open **Menu** to change cameras, equipment, turret modes and environmental settings.
-- Drag on the 3D scene to orbit the camera or aim the monitor, depending on the selected drag mode.
-
-## Requirements
-
-- Modern browser with **WebGL** enabled (recent Chrome, Edge, Safari or Firefox).
-- Desktop, laptop, tablet or smartphone with adequate graphics capability.
-- A static HTTP(S) server for reliable hosting. **GitHub Pages** is supported.
-- The packaged website can serve **Three.js r128 locally** as `three.min.js`, without runtime CDN requests.
-
-> Actual frame rate and audio behavior depend on the device, browser and GPU. Mobile browser emulation is not a substitute for physical-device QA.
-
-## Deployment
+使用浏览器打开 [http://localhost:8000](http://localhost:8000)。此命令需要 Python 3 和 Node.js。也可以直接用其他静态 HTTP 服务器提供项目根目录。
 
 ### GitHub Pages
 
-1. Extract the release ZIP.
-2. Upload **all** website files to the root of your repository, including `index.html`, `three.min.js`, `README.md`, `LICENSE` and `.nojekyll` (where included).
-3. Open **Settings → Pages** in the repository.
-4. Under **Build and deployment**, choose **Deploy from a branch**, select `main` and `/ (root)`.
-5. Save and open the published address displayed in GitHub Pages settings.
+1. 将 `index.html`、`three.min.js`、`vehicle-config.js`、`favicon.svg` 和 `.nojekyll` 保持在同一目录。
+2. 在仓库的 **Settings → Pages** 中选择 **Deploy from a branch**。
+3. 选择包含这些文件的分支和目录，保存后访问 Pages 提供的地址。
 
-**Important:** Upload the *contents* of the ZIP, not the ZIP itself. Keep `three.min.js` next to `index.html` so the local engine path resolves correctly.
+README、许可及第三方许可声明应随发布包一同保留。参考 PDF 不参与运行。
 
-### Local preview
+## 操作
 
-Serve the directory using any local static server, then open the local URL in your browser. No application backend or build pipeline is required for the supplied static distribution.
+| 输入 | 操作 |
+| --- | --- |
+| `W` / `S` | 加速 / 制动，停车后持续按住 `S` 可倒车 |
+| `A` / `D` | 左转 / 右转 |
+| `Space` | 按住以启动所选介质效果 |
+| 方向键或 `I` `J` `K` `L` | 调整瞄准方向 |
+| `1`–`5` | 切换视角 |
+| `P` / `M` / `R` | 驻车 / 切换介质 / 补充余量 |
+| `E` / `H` / `F` | 切换警笛 / 气笛 / 切换自动瞄准 |
 
-## Project structure
+点击仪表上的 **D/R** 可在停车后切换挡位。触屏建议横屏，使用左侧转向、右侧踏板和操作按钮。右上角菜单提供视角、操控模式、涂装与场景设置。拖动场景可调整视角或瞄准，具体取决于当前拖拽模式。
+
+## 车辆资料与实现范围
+
+参考资料保存在 `resource/`。Z8 数据表用于车型规格，Z-Class 手册用于理解车身和驾驶室外观。设备配置可能随订购方案变化。
+
+| 项目 | 资料所示 | 模拟中的处理 |
+| --- | --- | --- |
+| 外形尺寸 | 12.5 × 3.0 × 3.8 m | 作为参考外廓，附件和视角按场景简化 |
+| 车轴 | 永久 8×8；图示轴间距 1.6 / 4.5 / 1.6 m | 按图示间距布置四轴 |
+| 驾驶室 | Z-Cab AiR，最多 1+5 人 | 六座示意布局 |
+| 动力 | 双 Scania DC16，Stage V 合计 1,132 kW，七挡自动变速 | 采用简化加速曲线和七挡音效分段 |
+| 性能 | 0–80 km/h 小于 20 秒，最高 140 km/h | 按资料约束加速曲线和速度上限 |
+| 储量 | 水最多 17,000 L，泡沫剂最多 2,000 L | 界面以百分比显示；模拟消耗为简化效果 |
+
+数据表列出 ZT-6000 屋顶水炮，以及选装的 ZT-8000 和 Z-Attack 17。初始模型采用屋顶水炮示意外观，菜单中可切换选装臂。
+
+资料来源
+
+- [Z8 数据表](resource/ziegler-datenblatt-z8-deu-web.pdf)，第 1 页。
+- [Z-Class 产品手册](resource/ziegler-broschuere-z-class-deu-web.pdf)，第 5–8、14、18 页。
+
+轮胎尺寸、座椅具体位置、涂装、车辆响应和画面效果为示意设计。模型未经过制造商认证或工程尺寸验证。
+
+## 项目结构
 
 ```text
-/
-├── index.html        # Simulator, interface and game logic
-├── three.min.js      # Locally hosted Three.js r128 runtime
-├── README.md         # Project documentation
-├── LICENSE           # Proprietary rights notice
-└── .nojekyll         # GitHub Pages static-file support
+.
+├── index.html           # 场景、界面、控制与渲染循环
+├── vehicle-config.js    # 参考规格、模型布置和简化驾驶参数
+├── three.min.js         # 本地 Three.js r128
+├── favicon.svg          # 网站图标
+├── resource/            # 车辆参考资料
+├── tests/               # 无需安装依赖的自动化测试
+├── AGENTS.md            # Codex 工作指引
+├── package.json         # 开发与测试命令
+├── LICENSE              # 项目许可声明
+└── THIRD_PARTY_LICENSES.md  # 第三方许可声明
 ```
 
-## Validation and limitations
+## 开发与验证
 
-The packaged version has been exercised in a Chromium WebGL test environment using desktop and mobile-sized viewports. Scene initialization, rendering, desktop driving input, discharge state changes, camera switching and mobile menu/control-mode interactions were checked. **This does not constitute certification on physical iOS or Android devices.**
+使用 Node.js 20 或更新版本运行
 
-Known limitations:
-- Browser-based physics and fire behavior are simplified.
-- Touch layout and performance can vary with device resolution and browser UI.
-- Audio may require a user gesture before the browser allows playback.
-- This project does not provide real emergency response guidance.
+```bash
+npm test
+```
+
+测试检查脚本语法、静态控件引用、车辆规格、轴距和驾驶状态。运行时测试使用模拟渲染器覆盖桌面与移动尺寸下的场景初始化、驾驶和视角切换。修改模型后，请在支持 WebGL 的浏览器检查外观、驾驶、驾驶室视角、涂装切换与触控布局。真实移动设备的表现仍需单独验证。
+
+Codex 工作约定见 [AGENTS.md](AGENTS.md)。车辆参数集中在 `vehicle-config.js`，修改时请同步更新测试与资料说明。
+
+## 许可与商标
+
+项目原有的专有权利声明见 [LICENSE](LICENSE)。Three.js 采用 MIT 许可证，声明见 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)。ZIEGLER 等名称、标识和参考资料的权利归各自权利人所有。此项目不表示获得制造商认可。
+
+---
+
+## English
+
+Firefighting Simulator is a static WebGL experience inspired by the ZIEGLER Z-Class Z8 airport rescue vehicle. It includes a modeled airfield, driving controls, multiple cameras and touch controls.
+
+Run `npm run dev` and open [localhost:8000](http://localhost:8000). Run `npm test` to validate the scripts and reference data. Node.js 20+ and Python 3 are required for these commands. The site can also be hosted directly on GitHub Pages.
+
+The Z8 data sheet and Z-Class brochure in `resource/` inform the model. Geometry and driving behavior include illustrative assumptions. The simulator is not certified for emergency training or operational use.
 
 ## Deutsch
 
-**Firefighting Simulator | Ziegler Z-Class Z8 ARFF** ist eine interaktive 3D-Simulation für den Webbrowser. Sie zeigt ein Flughafenlöschfahrzeug, eine Flughafenumgebung sowie verschiedene Löschsysteme und Kameraperspektiven.
-
-- **Desktop:** Fahren mit WASD, Löschen mit der Leertaste, Kameras mit 1–5 wechseln.
-- **Smartphone:** Querformat empfohlen; Lenken links, Gas/Bremse und Löschfunktion rechts.
-- **Bereitstellung:** Statische Dateien im Hauptverzeichnis eines GitHub-Pages-Repositories veröffentlichen.
-- **Hinweis:** Keine Schulungssoftware und keine Grundlage für reale Einsatzentscheidungen.
-
-## 中文说明
-
-**Firefighting Simulator | Ziegler Z-Class Z8 ARFF** 是一款基于浏览器 WebGL 的交互式机场消防车 3D 模拟器，提供机场场景、车辆驾驶、水炮控制、灭火介质切换及多种视角。
-
-- **电脑：** WASD 驾驶、空格喷水、数字键 1–5 切换视角。
-- **手机：** 建议横屏，左侧转向、右侧油门/刹车/喷水，右上角菜单控制系统。
-- **部署：** 解压发布包，将 `index.html` 和 `three.min.js` 等文件上传到 GitHub Pages 仓库根目录。
-- **说明：** 仅用于交互展示，不作为真实消防操作或培训依据。
-
-## Copyright & licensing
-
-**Copyright © 2026 Albert Ziegler GmbH. All rights reserved.**
-
-The original simulator code, interface, and project-specific assets are designated as proprietary under the accompanying [LICENSE](LICENSE). **No open-source license is granted for those original components.**
-
-Third-party dependencies, including **Three.js**, remain subject to their respective licenses. In particular, Three.js is distributed under the **MIT License**; the company's proprietary notice does not replace or restrict that third-party license. Include the applicable third-party license notice with any redistributed engine file.
-
-Use of company names, logos, product identifiers, and trademarks is subject to the rights of their respective owners. Publication of this repository does not itself establish official product endorsement.
+Der Firefighting Simulator ist eine interaktive WebGL-Darstellung eines Flughafenlöschfahrzeugs nach dem Vorbild des ZIEGLER Z-Class Z8. Die Anwendung läuft als statische Website. Referenzunterlagen liegen in `resource/`. Die Darstellung ist für Demonstrationszwecke bestimmt und nicht für den realen Einsatz zertifiziert.
