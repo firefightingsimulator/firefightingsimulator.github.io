@@ -6,6 +6,7 @@ const vm = require('node:vm');
 const three = require('../three.min.js');
 const vehicle = require('../vehicle-config.js');
 const airport = require('../airport-assets.js');
+const aircraft = require('../aircraft-model.js');
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/gi)].map(match => match[1]);
@@ -25,7 +26,7 @@ function eventTarget() {
 }
 
 function element() {
-  const classes = new Set();
+  const classes = new Set(), attributes = new Map();
   return Object.assign(eventTarget(), {
     style: {},
     textContent: '',
@@ -40,6 +41,8 @@ function element() {
       }
     },
     appendChild() {},
+    setAttribute: (name, value) => attributes.set(name, String(value)),
+    getAttribute: name => attributes.get(name) ?? null,
     setPointerCapture() {},
     getBoundingClientRect() { return { left:0, top:0, width:200, height:60 }; }
   });
@@ -59,7 +62,7 @@ function canvas() {
 
 function startPreview(width, height) {
   const elements = new Map(), frames = [];
-  let renders = 0, lastScene;
+  let renders = 0, lastScene, lastCamera, canvasElement;
   const document = Object.assign(eventTarget(), {
     getElementById(id) {
       if (!elements.has(id)) elements.set(id, element());
@@ -69,11 +72,12 @@ function startPreview(width, height) {
     querySelectorAll: () => []
   });
   class Renderer {
-    constructor() { this.domElement = canvas(); this.shadowMap = {}; }
+    constructor() { this.domElement = canvasElement = canvas(); this.shadowMap = {}; }
     setPixelRatio() {}
     setSize() {}
     render(scene, camera) {
       lastScene = scene;
+      lastCamera = camera;
       assert.ok(scene.isScene && camera.isCamera);
       assert.ok(camera.position.toArray().every(Number.isFinite));
       renders++;
@@ -84,7 +88,7 @@ function startPreview(width, height) {
   const THREE = { ...three, WebGLRenderer:Renderer, Clock };
   const navigator = { userAgent:width < 860 ? 'Mobile' : 'Desktop' };
   const window = Object.assign(eventTarget(), {
-    THREE, Z8Vehicle:vehicle, AirportAssets:airport, document, innerWidth:width, innerHeight:height, devicePixelRatio:1
+    THREE, Z8Vehicle:vehicle, AirportAssets:airport, AirportAircraft:aircraft, document, innerWidth:width, innerHeight:height, devicePixelRatio:1
   });
   const context = vm.createContext({
     window, document, navigator, THREE, Event,
@@ -100,7 +104,9 @@ function startPreview(width, height) {
     window, document,
     frame() { const next = frames.shift(); assert.ok(next, 'Animation frame scheduled'); next(); },
     get renders() { return renders; },
-    get scene() { return lastScene; }
+    get scene() { return lastScene; },
+    get camera() { return lastCamera; },
+    get canvas() { return canvasElement; }
   };
 }
 
@@ -116,6 +122,37 @@ test('scene initializes and driving updates the HUD on desktop and mobile', () =
     assert.ok(preview.document.getElementById('cab-pill').classList.contains('show'));
     assert.ok(preview.renders > 20);
   }
+});
+
+test('portrait rotation, touch holds and pinch zoom remain usable', () => {
+  const preview = startPreview(390, 844);
+  const pointer = (type, id, x, y) => ({
+    type, pointerId:id, clientX:x, clientY:y, pointerType:'touch',
+    preventDefault() {}, stopPropagation() {}
+  });
+  const gas = preview.document.getElementById('ped-gas');
+  gas.dispatchEvent(pointer('pointerdown', 1, 320, 740));
+  for (let i=0;i<10;i++) preview.frame();
+  assert.ok(Number(preview.document.getElementById('speed-val').textContent) > 0);
+  preview.window.dispatchEvent({ type:'blur' });
+  assert.ok(!gas.classList.contains('pressed'));
+  const truck = preview.scene.getObjectByName('Z8 vehicle');
+  const cameraDistance = () => preview.camera.position.distanceTo(truck.position.clone().add(new three.Vector3(0,3.2,0)));
+  const before = cameraDistance();
+  preview.canvas.dispatchEvent(pointer('pointerdown', 2, 100, 350));
+  preview.canvas.dispatchEvent(pointer('pointerdown', 3, 200, 350));
+  preview.window.dispatchEvent(pointer('pointermove', 3, 250, 350));
+  for (let i=0;i<20;i++) preview.frame();
+  assert.ok(cameraDistance() < before * 0.8, 'Pinch changes the camera distance');
+  preview.window.dispatchEvent(pointer('pointercancel', 2, 100, 350));
+  preview.window.dispatchEvent(pointer('pointerup', 3, 250, 350));
+  preview.window.innerWidth=844; preview.window.innerHeight=390;
+  preview.window.dispatchEvent({ type:'resize' });
+  preview.frame();
+  assert.ok(Math.abs(preview.camera.aspect-844/390) < 0.001);
+  preview.document.getElementById('btn-camera-next').dispatchEvent({ type:'click' });
+  preview.frame();
+  assert.ok(preview.camera.position.toArray().every(Number.isFinite));
 });
 
 test('illustrated boom trim stays within its local section', () => {
@@ -150,6 +187,15 @@ test('airport inspection opens, switches gates and returns to driving', () => {
   assert.equal(get('bridge-yaw').value, '8');
   get('btn-bridge-reset').dispatchEvent({ type:'click' });
   assert.equal(get('bridge-yaw').value, '0');
+  get('btn-view-aircraft').dispatchEvent({ type:'click' });
+  assert.ok(get('airport-panel').classList.contains('aircraft-view'));
+  get('btn-airport-collapse').dispatchEvent({ type:'click' });
+  assert.ok(get('airport-panel').classList.contains('compact'));
+  get('btn-airport-collapse').dispatchEvent({ type:'click' });
+  get('bridge-gate').value = '5';
+  get('bridge-gate').dispatchEvent({ type:'change' });
+  assert.equal(get('btn-view-aircraft').disabled, true);
+  assert.ok(!get('airport-panel').classList.contains('aircraft-view'));
   preview.frame();
   preview.window.dispatchEvent({ type:'keydown', code:'Escape' });
   assert.ok(!get('airport-panel').classList.contains('open'));

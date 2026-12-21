@@ -15,6 +15,9 @@ test('terminal and ground-support scenery have finite geometry and catalog entri
   }
   const terminal = assets.createTerminal(THREE, materials);
   assert.ok(new THREE.Box3().setFromObject(terminal).isEmpty() === false);
+  const extended = new THREE.Box3().setFromObject(assets.createTerminal(THREE, materials, 438));
+  assert.ok(extended.min.z < -219 && extended.max.z > 219);
+  assert.ok(new THREE.Box3().setFromObject(terminal).max.z < 190);
   assert.throws(() => assets.createGroundVehicle(THREE, materials, 'airportFireTruck'));
   assert.equal(assets.catalog.airportFireTruck.status, 'planned');
 });

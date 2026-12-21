@@ -119,9 +119,16 @@ canvas{display:block;width:100%;height:100%;touch-action:none;}
 #airport-panel select{width:100%;padding:7px;border-radius:7px;background:#1e293b;color:#fff;border:1px solid #475569;}
 #airport-panel input{width:100%;accent-color:#38bdf8;}
 #airport-panel .airport-heading{color:#7dd3fc;font-size:10px;font-weight:800;letter-spacing:.12em;}
+#airport-panel .airport-panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;}
+#airport-panel .airport-body{display:flex;flex-direction:column;gap:10px;}
+#airport-panel.compact{width:auto;min-width:170px;}
+#airport-panel.compact .airport-body{display:none;}
+#airport-panel.aircraft-view .bridge-controls{display:none;}
+#airport-panel .btn:disabled{opacity:.42;cursor:default;}
 #hud.airport-view .top-right{margin-left:auto;max-width:90vw;}
+#hud.airport-view .quick-row{display:flex;}
 #hud.airport-view #tele-panel,#hud.airport-view #steer-dock,#hud.airport-view #action-dock,#hud.airport-view #desk-hint,#hud.airport-view #drawer-sys{display:none!important;}
-#hud.airport-view #btn-auto-aim,#hud.airport-view #btn-drag-mode,#hud.airport-view #btn-sys,#hud.airport-view #btn-audio{display:none;}
+#hud.airport-view #btn-auto-aim,#hud.airport-view #btn-drag-mode,#hud.airport-view #btn-sys,#hud.airport-view #btn-audio,#hud.airport-view #btn-camera-next{display:none;}
 
 /* Center Pills */
 #cab-pill{
@@ -235,41 +242,81 @@ canvas{display:block;width:100%;height:100%;touch-action:none;}
   #ped-gas{width:68px;height:92px;}
 }
 
-/* GitHub Pages: mobile browser and safe-area layout */
+/* Viewport and safe-area layout */
 html,body{height:100%;height:100dvh}
 #top-bar{top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right))}
 #steer-dock{bottom:max(10px,env(safe-area-inset-bottom));left:max(10px,env(safe-area-inset-left))}
 #action-dock{bottom:max(10px,env(safe-area-inset-bottom));right:max(10px,env(safe-area-inset-right))}
 #drawer-sys{max-height:min(62dvh,480px);overscroll-behavior:contain}
 #err-banner{white-space:normal;overflow-wrap:anywhere}
-#mobile-tip{display:none;position:fixed;z-index:25;top:50%;left:50%;transform:translate(-50%,-50%);width:min(90vw,350px);padding:16px;border:1px solid #64748b;border-radius:12px;background:rgba(10,15,22,.95);text-align:center;box-shadow:0 8px 32px #0009}
-#mobile-tip button{margin-top:12px;padding:9px 20px;border:0;border-radius:8px;background:#e3000f;color:white;font-weight:700}
-@media (pointer:coarse) and (orientation:portrait){#mobile-tip:not(.dismissed){display:block}}
-@media(max-width:700px){
- #steer-dock{transform:scale(.72);transform-origin:bottom left}
- #action-dock{transform:scale(.72);transform-origin:bottom right}
- #top-bar{gap:3px}
- #tele-panel{max-width:155px;font-size:10px}
- .tank-mini{gap:2px;font-size:9px}
- .top-right{max-width:calc(100vw - 166px)}
- .quick-row{gap:2px;padding:3px}
- .quick-row .btn{font-size:10px;padding:5px}
- #drawer-sys{max-width:min(92vw,350px);max-height:55dvh}
- #toast{top:80px;max-width:90vw;white-space:normal;text-align:center}
+#btn-camera-next{display:none}
+@media (max-width:860px), (pointer:coarse){
+  #top-bar{gap:5px}
+  .top-right{max-width:none;min-width:0}
+  .quick-row{gap:3px;padding:4px;display:grid;grid-template-columns:repeat(3,44px)}
+  .quick-row .btn,#btn-camera-next{display:inline-flex;min-width:44px;min-height:44px;padding:0 2px;font-size:0}
+  .quick-row .btn::before{content:attr(data-short);font-size:15px;line-height:1}
+  #btn-airport{grid-column:1;grid-row:1}
+  #btn-sys{grid-column:2;grid-row:1}
+  #btn-auto-aim{grid-column:3;grid-row:1}
+  #btn-camera-next{grid-column:1;grid-row:2}
+  #btn-drag-mode{grid-column:2;grid-row:2}
+  #btn-audio{grid-column:3;grid-row:2}
+  #drawer-sys,#airport-panel{
+    position:fixed;right:max(8px,env(safe-area-inset-right));
+    width:min(360px,calc(100vw - 16px));max-width:none;z-index:22;
+    overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  }
+  #drawer-sys .btn,#airport-panel .btn{min-height:40px;touch-action:manipulation}
+  #airport-panel input{touch-action:none}
+  #steer-dock,#action-dock{gap:5px;transform:none}
+  .steer-sub-row{gap:4px}
+  .steer-sub-row .btn,.fire-side-col .btn{min-height:40px;padding:4px 7px}
+  #steer-slider-wrap{width:142px;height:54px}
+  #steer-thumb{width:44px;height:44px}
+  #steer-wheel-wrap{width:112px;height:112px}
+  #steer-wheel-svg{width:100px;height:100px}
+  .big-dir-btn{width:56px;height:52px}
+  .fire-cluster,.pedal-row{gap:5px}
+  #btn-fire{width:56px;height:56px}
+  #ped-brake{width:54px;height:62px}
+  #ped-gas{width:60px;height:76px}
+  #desk-hint{display:none}
+  #toast{max-width:90vw;white-space:normal;text-align:center}
 }
-@media(max-height:430px) and (orientation:landscape){
- #steer-dock,#action-dock{transform:scale(.78)}
- #steer-dock{transform-origin:bottom left}
- #action-dock{transform-origin:bottom right}
- #drawer-sys{max-height:60dvh}
- #cab-pill{top:42px}
+@media (orientation:portrait) and (max-width:860px), (orientation:portrait) and (pointer:coarse){
+  #tele-panel{max-width:calc(100vw - 164px);min-width:0;padding:5px 7px;font-size:10px}
+  .tele-speed{font-size:15px}
+  .tele-stats{gap:4px;margin-top:3px}
+  .fire-bar-wrap{width:32px}
+  .tank-mini{gap:2px;font-size:9px;margin-top:3px}
+  #drawer-sys,#airport-panel{top:calc(max(8px,env(safe-area-inset-top)) + 102px);
+    max-height:calc(100dvh - max(8px,env(safe-area-inset-top)) - 255px)}
+  #cab-pill{top:auto;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 135px)}
+  #steer-slider-wrap{width:clamp(112px,36vw,142px)}
 }
-@media(max-width:380px){#steer-dock,#action-dock{transform:scale(.58)}}
+@media (orientation:landscape) and (max-height:500px){
+  #drawer-sys,#airport-panel{top:calc(max(8px,env(safe-area-inset-top)) + 54px);
+    max-height:calc(100dvh - max(8px,env(safe-area-inset-top)) - 125px)}
+  .quick-row{grid-template-columns:repeat(6,44px)}
+  .quick-row .btn{grid-row:1!important;grid-column:auto!important}
+  #tele-panel{padding:4px 7px}
+  .tank-mini{font-size:9px;margin-top:2px;gap:2px}
+  #steer-slider-wrap{width:138px;height:50px}
+  #btn-fire{width:50px;height:50px}
+  #ped-brake{width:50px;height:50px}
+  #ped-gas{width:56px;height:60px}
+  #cab-pill{top:58px}
+}
+@media (max-width:340px) and (orientation:portrait){
+  .steer-sub-row .btn{padding:3px 4px}
+  #ped-brake{width:47px} #ped-gas{width:52px}
+  #btn-fire{width:50px;height:50px}
+}
 </style>
 </head>
 <body>
 <div id="canvas-wrap"></div>
-<div id="mobile-tip" role="dialog" aria-label="手机游玩提示"><strong>建议横屏游玩</strong><p style="margin-top:8px;font-size:13px;color:#cbd5e1">横屏可获得更宽的驾驶视野。左侧转向，右侧油门、刹车与喷水；右上角菜单切换视角和设备。</p><button type="button" id="dismiss-tip">继续游玩</button></div>
 <div id="flir-overlay"><div id="flir-tag">FLIR THERMAL · WHOT · 8-14 µm</div></div>
 <div id="turret-crosshair"></div>
 <div id="toast"></div>
@@ -321,17 +368,21 @@ html,body{height:100%;height:100dvh}
 
     <div class="top-right">
       <div class="panel quick-row">
-        <button class="btn blue" id="btn-airport" type="button">✈ 机场巡览</button>
-        <button class="btn grn" id="btn-auto-aim">🎯 自动锁火</button>
-        <button class="btn blue active" id="btn-drag-mode">👆 拖拽:视角</button>
-        <button class="btn" id="btn-audio">🔊 声音</button>
-        <button class="btn" id="btn-sys">⚙ 菜单</button>
+        <button class="btn blue" id="btn-airport" type="button" data-short="机场" title="机场巡览">✈ 机场巡览</button>
+        <button class="btn grn" id="btn-auto-aim" data-short="◎" title="自动锁火">🎯 自动锁火</button>
+        <button class="btn blue active" id="btn-drag-mode" data-short="↔" title="切换拖拽模式">👆 拖拽:视角</button>
+        <button class="btn" id="btn-audio" data-short="♫" title="声音">🔊 声音</button>
+        <button class="btn" id="btn-sys" data-short="菜单" title="菜单">⚙ 菜单</button>
+        <button class="btn blue" id="btn-camera-next" type="button" data-short="视角" title="切换视角">切换视角</button>
       </div>
 
       <section class="panel" id="airport-panel" aria-label="机场巡览控制">
-        <div class="airport-heading">T1 · APRON VIEW</div>
-        <h2>登机桥巡览</h2>
-        <p>选择机位，拖动场景环视。滑块调整示意姿态。</p>
+        <div class="airport-panel-head">
+          <div><div class="airport-heading">T1 · APRON VIEW</div><h2>机场巡览</h2></div>
+          <button class="btn" id="btn-airport-collapse" type="button" aria-expanded="true">收起</button>
+        </div>
+        <div class="airport-body">
+        <p>选择机位和观察对象。拖动环视，双指缩放。</p>
         <label>机位
           <select id="bridge-gate">
             <option value="0">GATE 101</option><option value="1">GATE 102</option>
@@ -339,6 +390,11 @@ html,body{height:100%;height:100dvh}
             <option value="4">GATE 105</option><option value="5">GATE 106</option>
           </select>
         </label>
+        <div class="sys-sec">
+          <button class="btn active" id="btn-view-bridge" type="button">登机桥</button>
+          <button class="btn" id="btn-view-aircraft" type="button">飞机</button>
+        </div>
+        <div class="airport-body bridge-controls">
         <label>水平转角 <span id="bridge-yaw-value">0°</span>
           <input id="bridge-yaw" type="range" min="-12" max="12" step="1" value="0">
         </label>
@@ -347,7 +403,11 @@ html,body{height:100%;height:100dvh}
         </label>
         <div class="sys-sec">
           <button class="btn" id="btn-bridge-reset" type="button">复位当前桥</button>
+        </div>
+        </div>
+        <div class="sys-sec">
           <button class="btn blue" id="btn-airport-exit" type="button">返回驾驶</button>
+        </div>
         </div>
       </section>
 
@@ -478,9 +538,10 @@ html,body{height:100%;height:100dvh}
 <script src="./three.min.js"></script>
 <script src="./vehicle-config.js"></script>
 <script src="./airport-assets.js"></script>
+<script src="./aircraft-model.js"></script>
 <script>
 window.addEventListener('DOMContentLoaded',function(){
- if(window.THREE && window.Z8Vehicle && window.AirportAssets) window.dispatchEvent(new Event('three-r128-ready'));
+ if(window.THREE && window.Z8Vehicle && window.AirportAssets && window.AirportAircraft) window.dispatchEvent(new Event('three-r128-ready'));
  else {var eb=document.getElementById('err-banner');eb.style.display='block';eb.textContent='本地引擎或车辆配置加载失败，请重新上传完整网站文件。';document.getElementById('boot-badge').style.display='none';}
 });
 </script>
@@ -496,7 +557,8 @@ window.addEventListener('three-r128-ready', function(){
 });
 
 function startSimulator(){
-  var isMobile = window.innerWidth <= 860 || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
+  var isMobile = window.innerWidth <= 860 || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ||
+    !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
   var vehicle = window.Z8Vehicle;
   var vehicleRef = vehicle.reference;
   var vehicleModel = vehicle.model;
@@ -692,35 +754,6 @@ function startSimulator(){
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 256, 50, 480);
     return new THREE.MeshBasicMaterial({ map:srgb(new THREE.CanvasTexture(c)) });
   }
-  function makeAirlinerStripTex(opts){
-    var c = document.createElement('canvas'); c.width = 1024; c.height = 128;
-    var ctx = c.getContext('2d');
-    ctx.fillStyle = opts.primary || '#F4F7FB'; ctx.fillRect(0,0,1024,128);
-    // Cheatline stripe
-    ctx.fillStyle = opts.stripe || '#E3000F'; ctx.fillRect(0,82,1024,16);
-    // Oval passenger windows with warm subtle glow
-    for(var wx=84;wx<920;wx+=18){
-      if((wx>290 && wx<330) || (wx>560 && wx<600)) continue;
-      ctx.fillStyle = '#1A2B3E';
-      roundedRect(ctx, wx, 42, 10, 18, 5);
-      ctx.fillStyle = 'rgba(255,244,214,0.35)';
-      roundedRect(ctx, wx+2, 45, 6, 12, 3);
-    }
-    // Silver-framed L1/L2/L3/L4 doors
-    [54, 304, 574, 932].forEach(function(dx){
-      ctx.strokeStyle = '#94A3B8'; ctx.lineWidth = 3;
-      ctx.strokeRect(dx, 28, 24, 58);
-      ctx.fillStyle = '#1A2B3E'; roundedRect(ctx, dx+7, 36, 10, 14, 4);
-    });
-    // Airline name & registration
-    ctx.fillStyle = opts.tail || '#0F3C78';
-    ctx.font = '900 22px Helvetica,Arial,sans-serif';
-    ctx.fillText(opts.airline || 'EURO AIRLINES', 110, 28);
-    ctx.fillStyle = '#334155'; ctx.font = '800 18px Helvetica,Arial,sans-serif';
-    ctx.fillText(opts.reg || 'D-AIXA', 815, 28);
-    return srgb(new THREE.CanvasTexture(c));
-  }
-
   var LIVERIES = {
     fmo:  { body:'#E3000F', stripe:'#D9F91B', accent:'#FFFFFF', title:'FEUERWEHR', sub:'MÜNSTER OSNABRÜCK ARFF', call:'F04', logo:'#FFFFFF', swoosh:true },
     demo: { body:'#E3000F', stripe:'#2B2E34', accent:'#FFFFFF', title:'ZIEGLER Z-CLASS', sub:'Z8 8×8 · IMBOS READY', call:'Z8', logo:'#FFFFFF', giantZ:true },
@@ -879,99 +912,12 @@ function startSimulator(){
   airportGroup.add(atc);
   colliders.push({ x:-155, z:410, rx:9, rz:9 });
 
-  // UPGRADED A350-900 / B777-300ER WIDE-BODY AIRLINER BUILDER
+  // Anonymous passenger aircraft share a procedural model factory.
   var planeStrobes = [];
-  function buildWideBodyAirliner(opts){
-    opts = opts || {};
-    var g = new THREE.Group();
-    var bodyM  = new THREE.MeshStandardMaterial({ color:opts.primary||0xf3f6fa, roughness:0.25, metalness:0.22 });
-    var bellyM = new THREE.MeshStandardMaterial({ color:0xd8e0e8, roughness:0.35, metalness:0.28 });
-    var tailM  = new THREE.MeshStandardMaterial({ color:opts.tail||0x0f3c78, roughness:0.34 });
-    var darkM  = new THREE.MeshStandardMaterial({ color:0x1c2128, roughness:0.52, metalness:0.55 });
-    var metalM = new THREE.MeshStandardMaterial({ color:0xe2e8f0, roughness:0.18, metalness:0.86 });
-    var stripTex = makeAirlinerStripTex(opts);
-    var stripM = new THREE.MeshStandardMaterial({ map:stripTex, roughness:0.26, metalness:0.15 });
-
-    // Sculpted Multi-Section Fuselage
-    var fuse = new THREE.Mesh(new THREE.CylinderGeometry(2.98, 2.98, 42, 20), bodyM);
-    fuse.rotation.z = Math.PI/2; fuse.position.set(0, 4.35, 0); fuse.castShadow = true; g.add(fuse);
-    // Side window/door/livery strips
-    var stripL = new THREE.Mesh(new THREE.PlaneGeometry(39, 2.3), stripM);
-    stripL.position.set(0.5, 4.55, 3.01); g.add(stripL);
-    var stripR = new THREE.Mesh(new THREE.PlaneGeometry(39, 2.3), stripM);
-    stripR.rotation.y = Math.PI; stripR.position.set(0.5, 4.55, -3.01); g.add(stripR);
-
-    // Aerodynamic Tapered Radome Nose + A350 Raccoon-Mask 6-Pane Cockpit Windshield
-    var nose = new THREE.Mesh(new THREE.SphereGeometry(2.98, 16, 14), bodyM);
-    nose.scale.set(2.35, 0.90, 0.96); nose.position.set(21.0, 4.10, 0); g.add(nose);
-    var mask = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.82, 2.72), new THREE.MeshStandardMaterial({ color:0x090e14, roughness:0.10, metalness:0.75 }));
-    mask.position.set(24.0, 4.92, 0); mask.rotation.z = -0.34; g.add(mask);
-
-    // Tapered Tail Cone + APU Exhaust
-    var tc = new THREE.Mesh(new THREE.ConeGeometry(2.98, 13.5, 16), bodyM);
-    tc.rotation.z = Math.PI/2; tc.position.set(-27.7, 4.65, 0); g.add(tc);
-    var apu = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.42, 1.2, 10), darkM);
-    apu.rotation.z = Math.PI/2; apu.position.set(-34.2, 4.75, 0); g.add(apu);
-
-    // Vertical & Horizontal Stabilizers
-    var vs = new THREE.Mesh(new THREE.BoxGeometry(8.6, 12.8, 0.68), tailM);
-    vs.position.set(-25.8, 11.1, 0); vs.rotation.z = 0.28; vs.castShadow = true; g.add(vs);
-    var tailBcn = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 8), new THREE.MeshBasicMaterial({ color:0xff1a1a }));
-    tailBcn.position.set(-27.6, 17.5, 0); g.add(tailBcn); planeStrobes.push(tailBcn);
-
-    [-1, 1].forEach(function(s){
-      // Horizontal stabilizer
-      var hs = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.42, 10.5), bellyM);
-      hs.position.set(-27.6, 5.1, s*5.4); hs.rotation.y = s*(-0.36); hs.rotation.x = s*0.06; g.add(hs);
-
-      // Swept Dihedral Main Wing + Flap Track Fairings + Blended Sharklet Wingtip
-      var wing = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.62, 27.5), bodyM);
-      wing.position.set(0.2, 3.25, s*14.0); wing.rotation.y = s*(-0.34); wing.rotation.x = s*0.065; wing.castShadow = true; g.add(wing);
-      [6.5, 12.5, 18.5].forEach(function(fz){
-        g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 3.4, 8), bellyM).rotateZ(Math.PI/2).translateX(-2.2 - fz*0.24).translateY(2.8 + fz*0.05).translateZ(s*fz));
-      });
-      var shark = new THREE.Mesh(new THREE.BoxGeometry(2.4, 3.6, 0.30), tailM);
-      shark.position.set(-4.6, 5.65, s*27.6); shark.rotation.x = s*(-0.28); shark.rotation.z = 0.22; g.add(shark);
-      var navL = new THREE.Mesh(new THREE.SphereGeometry(0.26, 8, 8), new THREE.MeshBasicMaterial({ color: s>0 ? 0xef4444 : 0x22c55e }));
-      navL.position.set(-4.2, 4.8, s*27.9); g.add(navL);
-
-      // High-Bypass Turbofan Engine (Cowling, Metallic Lip, Titanium Fan Disk, Spiral Spinner, Pylon, Core Exhaust)
-      var eg = new THREE.Group(); eg.position.set(4.8, 2.30, s*10.4);
-      var scorched = (opts.crashed && s > 0);
-      var cowlMat = scorched ? new THREE.MeshStandardMaterial({ color:0x2b2d30, roughness:0.85 }) : bodyM;
-      eg.add(new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.56, 5.6, 18), cowlMat).rotateZ(Math.PI/2));
-      eg.add(new THREE.Mesh(new THREE.TorusGeometry(1.68, 0.15, 8, 18), metalM).rotateY(Math.PI/2).translateX(2.78));
-      eg.add(new THREE.Mesh(new THREE.CylinderGeometry(1.52, 1.52, 0.30, 14), darkM).rotateZ(Math.PI/2).translateX(2.15));
-      eg.add(new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.95, 12), new THREE.MeshStandardMaterial({ color:0x111827 })).rotateZ(-Math.PI/2).translateX(2.52));
-      eg.add(new THREE.Mesh(new THREE.ConeGeometry(0.88, 2.2, 12), metalM).rotateZ(Math.PI/2).translateX(-3.2));
-      eg.add(new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.35, 0.52), bellyM).translateX(-0.4).translateY(1.65));
-      g.add(eg);
-    });
-
-    // Multi-Wheel Landing Gear (Dual Nose + 6-Wheel Main Bogies)
-    var tireM = new THREE.MeshStandardMaterial({ color:0x171a20, roughness:0.88 });
-    g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 2.1, 8), metalM).translateX(19.5).translateY(1.05));
-    [-0.42, 0.42].forEach(function(wz){
-      g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.28, 12), tireM).rotateX(Math.PI/2).translateX(19.5).translateY(0.55).translateZ(wz));
-    });
-    [-4.6, 4.6].forEach(function(mz){
-      g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 2.5, 8), metalM).translateX(-1.5).translateY(1.45).translateZ(mz));
-      [-1.1, 0, 1.1].forEach(function(bx){
-        [-0.55, 0.55].forEach(function(bz){
-          g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 0.34, 12), tireM).rotateX(Math.PI/2).translateX(-1.5+bx).translateY(0.68).translateZ(mz+bz));
-        });
-      });
-    });
-
-    // Emergency Inflatable Evacuation Slides for Burning Airliner
-    if(opts.crashed){
-      var slideM = new THREE.MeshStandardMaterial({ color:0xF59E0B, roughness:0.55 });
-      var s1 = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.28, 8.2), slideM);
-      s1.position.set(16.2, 2.0, -5.6); s1.rotation.x = 0.46; g.add(s1);
-      var s2 = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.28, 8.2), slideM);
-      s2.position.set(7.4, 2.0, -5.6); s2.rotation.x = 0.46; g.add(s2);
-    }
-    return g;
+  function buildSceneAircraft(variant, options){
+    var model = window.AirportAircraft.createAircraft(THREE, variant, options);
+    planeStrobes.push.apply(planeStrobes, model.beacons);
+    return model.group;
   }
 
   // T1 terminal, glazed elevations and reusable CIMC Tianda-inspired bridges.
@@ -979,24 +925,16 @@ function startSimulator(){
   var airportMaterials = airportAssets.createMaterials(THREE, new THREE.MeshStandardMaterial({
     map:makeCIMCGlassTex(), roughness:0.25, metalness:0.22
   }), makeTerminalGlassTex());
-  var termGroup = airportAssets.createTerminal(THREE, airportMaterials);
-  termGroup.position.set(-258, 0, 680); airportGroup.add(termGroup);
+  var termGroup = airportAssets.createTerminal(THREE, airportMaterials, 438);
+  termGroup.position.set(-258, 0, 720); airportGroup.add(termGroup);
   termGroup.add(new THREE.Mesh(new THREE.BoxGeometry(1.2, 4.4, 68),
     new THREE.MeshBasicMaterial({ map:makeTerminalSignTex() })).translateX(30.2).translateY(23.2));
-  colliders.push({ x:-258, z:680, rx:31, rz:178 });
+  colliders.push({ x:-258, z:720, rx:31, rz:221 });
 
-  var parkedLiveries = [
-    { primary:'#F4F7FB', tail:'#004B9B', stripe:'#E3000F', airline:'AIR CHINA',      reg:'B-308E' },
-    { primary:'#FFFFFF', tail:'#0A1D4E', stripe:'#F59E0B', airline:'LUFTHANSA',      reg:'D-AIXA' },
-    { primary:'#F2F5F9', tail:'#059669', stripe:'#059669', airline:'EVA AIR',        reg:'B-18901' },
-    { primary:'#FFFFFF', tail:'#B91C1C', stripe:'#D97706', airline:'EMIRATES',       reg:'A6-EUX' },
-    { primary:'#EEF2F6', tail:'#1D4ED8', stripe:'#38BDF8', airline:'UNITED AIRLINES',reg:'N775UA' }
-  ];
-
-  var airportBridges = [], bridgeBeacons = [];
+  var airportBridges = [], bridgeBeacons = [], airportAircraft = [];
   var apronLineMat = new THREE.MeshBasicMaterial({ color:0xf4c541 });
   for(var gIdx=0; gIdx<6; gIdx++){
-    var bz = 540 + gIdx*56;
+    var bz = 540 + gIdx*72;
     airportGroup.add(new THREE.Mesh(new THREE.BoxGeometry(0.6, 2.2, 6.8),
       new THREE.MeshBasicMaterial({ map:makeGateSignTex(101+gIdx) })).translateX(-227.5).translateY(14.5).translateZ(bz));
     var bridge = airportAssets.createBoardingBridge(THREE, airportMaterials);
@@ -1013,25 +951,26 @@ function startSimulator(){
     gateMark.position.set(-207, 0.06, bz - 13); airportGroup.add(gateMark);
     colliders.push({ x:-210, z:bz, rx:19, rz:4.0 });
     if(gIdx < 5){
-      var jet = buildWideBodyAirliner(parkedLiveries[gIdx]);
-      jet.position.set(-174.8, 0, bz + 2.8); jet.rotation.y = Math.PI; airportGroup.add(jet);
-      colliders.push({ x:-175, z:bz+2.8, rx:22, rz:14 });
+      var jet = buildSceneAircraft(gIdx);
+      jet.position.set(-176.8, 0, bz + 2.8); jet.rotation.y = Math.PI; airportGroup.add(jet);
+      airportAircraft[gIdx] = jet;
+      colliders.push({ x:-177, z:bz+2.8, rx:22, rz:14 });
     }
   }
   // Dashed service-lane markings run between the terminal and the bridge bogies.
-  var lanePaint = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.16, 3.6), whiteMat, 140);
+  var lanePaint = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.16, 3.6), whiteMat, 170);
   for(var lane=0; lane<2; lane++){
-    for(var mark=0; mark<70; mark++){
+    for(var mark=0; mark<85; mark++){
       dummy.position.set(lane === 0 ? -222 : -213, 0.055, 509 + mark*4.8);
       dummy.rotation.set(-Math.PI/2, 0, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
-      lanePaint.setMatrixAt(lane*70 + mark, dummy.matrix);
+      lanePaint.setMatrixAt(lane*85 + mark, dummy.matrix);
     }
   }
   airportGroup.add(lanePaint);
   // Ground-support models are stationary scenery and share the airport asset factory.
   [
     { id:'airportBus', x:-218, z:568 },
-    { id:'deicingTruck', x:-216, z:680 }
+    { id:'deicingTruck', x:-216, z:720 }
   ].forEach(function(spec){
     var unit = airportAssets.createGroundVehicle(THREE, airportMaterials, spec.id);
     var label = makeGroundVehicleLabel(spec.id === 'airportBus' ? 'CIMC · AIRPORT BUS' : 'DEICING · GSE');
@@ -1046,7 +985,7 @@ function startSimulator(){
 
   // Emergency Burning Airliner + 4 Realistic Fire Zones + Dynamic Orange Point Light
   var crashGroup = new THREE.Group(); scene.add(crashGroup);
-  var crashedJet = buildWideBodyAirliner({ primary:'#EEF3F8', tail:'#0F3C78', stripe:'#E3000F', airline:'TRANSWORLD', reg:'N775UA', crashed:true });
+  var crashedJet = buildSceneAircraft(5, { crashed:true });
   crashedJet.rotation.x = 0.035; crashGroup.add(crashedJet);
   var spillDisc = new THREE.Mesh(new THREE.CircleGeometry(10.5, 24), new THREE.MeshBasicMaterial({ color:0x121316, transparent:true, opacity:0.74 }));
   spillDisc.rotation.x = -Math.PI/2; spillDisc.position.set(2.5, 0.04, 10.5); crashGroup.add(spillDisc);
@@ -1081,7 +1020,7 @@ function startSimulator(){
   /* ============================================================
      5. ZIEGLER Z8 8×8 CHASSIS, Z-CAB AiR 1+4 INTERIOR & ACCURATE WATER CANNONS
      ============================================================ */
-  var truckRoot = new THREE.Group(); scene.add(truckRoot);
+  var truckRoot = new THREE.Group(); truckRoot.name='Z8 vehicle'; scene.add(truckRoot);
   var chassisBody = new THREE.Group(); truckRoot.add(chassisBody);
 
   var bodyPaintMat = new THREE.MeshStandardMaterial({ color:0xE3000F, roughness:0.26, metalness:0.18 });
@@ -1770,6 +1709,19 @@ function startSimulator(){
   /* ============================================================
      9. STATE & MOBILE-FIRST ERGONOMIC CONTROLS
      ============================================================ */
+  function cameraFit(width, height){
+    var aspect = Math.max(0.30, width / Math.max(1,height));
+    return Math.max(17.5, 16.5 / (2*Math.tan(54*Math.PI/360)*aspect));
+  }
+  function airportFit(width, height, subject){
+    var portraitScale = Math.max(1, 0.85 * height / Math.max(1,width));
+    return Math.min(300, (subject === 'aircraft' ? 70 : 44) * portraitScale);
+  }
+  function setAirportAngle(subject, width, height){
+    var portrait = height > width;
+    airportOrbit.yaw = subject === 'aircraft' ? (portrait ? -0.22 : -0.90) : 2.15;
+    airportOrbit.pitch = subject === 'aircraft' ? (portrait ? 0.60 : 0.48) : 0.40;
+  }
   var state = {
     heading:0, speed:0, steerAngle:0, gear:'D', park:false, braking:false, revHoldTimer:0, reverseFromBrake:false,
     codes:{}, pad:{ left:false, right:false, gas:false, brake:false },
@@ -1782,13 +1734,15 @@ function startSimulator(){
     beacon:true, sirenMode:0, horn:false, flir:false, wiperOn:false, selfp:false,
     weather:0, camMode:0, cabSeat:'driver',
     orbitYaw:1.05, orbitPitch:0.18,
-    orbitDist:Math.max(17.5, 14 / (2*Math.tan(54*Math.PI/360)*Math.max(0.35, window.innerWidth/window.innerHeight))),
+    orbitDist:cameraFit(window.innerWidth,window.innerHeight),
     cabLookYaw:0, cabLookPitch:-0.04,
     dronePos:new THREE.Vector3(18, 12, -16), droneYaw:0.5, dronePitch:-0.2
   };
   var snapChase = true;
-  var airportView = false, selectedBridge = 0, snapAirport = true;
-  var airportOrbit = { yaw:2.15, pitch:0.40, distance:44 };
+  var airportView = false, selectedBridge = 0, snapAirport = true, airportSubject = 'bridge';
+  var airportOrbit = { yaw:2.15, pitch:0.40, distance:airportFit(window.innerWidth,window.innerHeight) };
+  var cameraPointers = new Map(), holdResets = [];
+  var lastViewport = { width:window.innerWidth, height:window.innerHeight };
 
   function syncBridgePanel(){
     var pose = airportBridges[selectedBridge].getTarget();
@@ -1797,6 +1751,19 @@ function startSimulator(){
     document.getElementById('bridge-extension').value = String(pose.extensionM);
     document.getElementById('bridge-yaw-value').textContent = pose.yawDegrees + '°';
     document.getElementById('bridge-extension-value').textContent = pose.extensionM + ' m';
+    document.getElementById('btn-view-aircraft').disabled = !airportAircraft[selectedBridge];
+    if(airportSubject === 'aircraft' && !airportAircraft[selectedBridge]) setAirportSubject('bridge');
+  }
+  function setAirportSubject(subject){
+    if(subject === 'aircraft' && !airportAircraft[selectedBridge]) return;
+    airportSubject = subject;
+    var panel=document.getElementById('airport-panel');
+    panel.classList.toggle('aircraft-view',subject==='aircraft');
+    document.getElementById('btn-view-bridge').classList.toggle('active',subject==='bridge');
+    document.getElementById('btn-view-aircraft').classList.toggle('active',subject==='aircraft');
+    setAirportAngle(subject, window.innerWidth, window.innerHeight);
+    airportOrbit.distance = airportFit(window.innerWidth,window.innerHeight,subject);
+    snapAirport=true;
   }
   function setAirportView(active){
     airportView = active;
@@ -1809,10 +1776,21 @@ function startSimulator(){
     clearAllInputs();
     if(active){
       state.speed = 0; state.revHoldTimer = 0; snapAirport = true; syncBridgePanel();
+      setAirportSubject(airportSubject);
+      document.getElementById('airport-panel').classList.remove('compact');
+      document.getElementById('btn-airport-collapse').textContent='收起';
+      document.getElementById('btn-airport-collapse').setAttribute('aria-expanded','true');
     } else snapChase = true;
   }
   document.getElementById('btn-airport').addEventListener('click', function(){ setAirportView(!airportView); });
   document.getElementById('btn-airport-exit').addEventListener('click', function(){ setAirportView(false); });
+  document.getElementById('btn-view-bridge').addEventListener('click', function(){ setAirportSubject('bridge'); });
+  document.getElementById('btn-view-aircraft').addEventListener('click', function(){ setAirportSubject('aircraft'); });
+  document.getElementById('btn-airport-collapse').addEventListener('click', function(){
+    var compact=document.getElementById('airport-panel').classList.toggle('compact');
+    this.textContent=compact ? '展开' : '收起';
+    this.setAttribute('aria-expanded',String(!compact));
+  });
   document.getElementById('bridge-gate').addEventListener('change', function(){
     var index = Number(this.value);
     if(Number.isInteger(index) && index >= 0 && index < airportBridges.length){
@@ -1833,6 +1811,9 @@ function startSimulator(){
     state.codes = {}; state.analogSteer = 0;
     state.pad.left = state.pad.right = state.pad.gas = state.pad.brake = false;
     state.firing = false;
+    cameraPointers.clear();
+    holdResets.forEach(function(reset){ reset(); });
+    sliderPid = null; wheelPid = null;
     document.getElementById('steer-thumb').style.left = '50%';
     document.getElementById('steer-wheel-svg').style.transform = 'rotate(0deg)';
   }
@@ -1875,6 +1856,7 @@ function startSimulator(){
   // Desktop Keyboard (e.code immune to IME/CapsLock)
   window.addEventListener('keydown', function(e){
     if(airportView){ if(e.code === 'Escape') setAirportView(false); return; }
+    if(e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
     state.codes[e.code] = true;
     if(e.code==='Space'||e.code==='ArrowUp'||e.code==='ArrowDown'||e.code==='ArrowLeft'||e.code==='ArrowRight') e.preventDefault();
     if(e.code==='Space'){ if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); state.firing = true; }
@@ -1897,16 +1879,34 @@ function startSimulator(){
   });
 
   // 3D Canvas Direct Touch-Drag (Orbit Camera OR Aim Turret based on 1-tap toggle)
-  var camDrag = { id:null, x:0, y:0 };
   renderer.domElement.addEventListener('pointerdown', function(e){
-    if(camDrag.id !== null) return;
-    camDrag.id = e.pointerId; camDrag.x = e.clientX; camDrag.y = e.clientY;
+    if(cameraPointers.size >= 2 || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    cameraPointers.set(e.pointerId, { x:e.clientX, y:e.clientY });
+    renderer.domElement.setPointerCapture(e.pointerId);
   });
-  window.addEventListener('pointerup', function(e){ if(e.pointerId === camDrag.id) camDrag.id = null; });
+  function releaseCameraPointer(e){ cameraPointers.delete(e.pointerId); }
+  window.addEventListener('pointerup', releaseCameraPointer);
+  window.addEventListener('pointercancel', releaseCameraPointer);
+  renderer.domElement.addEventListener('lostpointercapture', releaseCameraPointer);
   window.addEventListener('pointermove', function(e){
-    if(e.pointerId !== camDrag.id) return;
-    var dx = (e.clientX - camDrag.x)*0.006, dy = (e.clientY - camDrag.y)*0.006;
-    camDrag.x = e.clientX; camDrag.y = e.clientY;
+    var point = cameraPointers.get(e.pointerId);
+    if(!point) return;
+    if(cameraPointers.size === 2){
+      var other;
+      cameraPointers.forEach(function(p, id){ if(id !== e.pointerId) other=p; });
+      var oldDistance=Math.hypot(point.x-other.x,point.y-other.y);
+      point.x=e.clientX; point.y=e.clientY;
+      var newDistance=Math.hypot(point.x-other.x,point.y-other.y);
+      if(oldDistance > 8 && newDistance > 8){
+        var zoom=oldDistance/newDistance;
+        if(airportView) airportOrbit.distance=Math.max(16,Math.min(320,airportOrbit.distance*zoom));
+        else if(state.camMode===0 || state.camMode===1)
+          state.orbitDist=Math.max(8,Math.min(160,state.orbitDist*zoom));
+      }
+      return;
+    }
+    var dx = (e.clientX - point.x)*0.006, dy = (e.clientY - point.y)*0.006;
+    point.x = e.clientX; point.y = e.clientY;
     if(airportView){
       airportOrbit.yaw -= dx; airportOrbit.pitch = Math.max(0.08, Math.min(1.25, airportOrbit.pitch + dy));
     } else if(state.dragMode === 'turret'){
@@ -1922,8 +1922,8 @@ function startSimulator(){
     }
   });
   renderer.domElement.addEventListener('wheel', function(e){
-    if(airportView) airportOrbit.distance = Math.max(16, Math.min(95, airportOrbit.distance + e.deltaY*0.04));
-    else state.orbitDist = Math.max(8, Math.min(54, state.orbitDist + e.deltaY*0.015));
+    if(airportView) airportOrbit.distance = Math.max(16, Math.min(320, airportOrbit.distance + e.deltaY*0.04));
+    else state.orbitDist = Math.max(8, Math.min(160, state.orbitDist + e.deltaY*0.015));
   }, { passive:true });
 
   // Mobile Analog Steering Slider (Smooth Proportional + Auto Return-to-Center)
@@ -1953,10 +1953,31 @@ function startSimulator(){
 
   // Tactile Automotive Pedals + Classic Dir Buttons + Fire Button
   function bindHold(id, fnDown, fnUp){
-    var el = document.getElementById(id), pid = null;
-    el.addEventListener('pointerdown', function(e){ e.preventDefault(); e.stopPropagation(); pid=e.pointerId; el.setPointerCapture(e.pointerId); el.classList.add('pressed'); fnDown(); });
-    function up(e){ if(e.pointerId===pid){ pid=null; el.classList.remove('pressed'); fnUp(); } }
+    var el = document.getElementById(id), pid = null, keyHeld = false;
+    function reset(){
+      if(pid === null && !keyHeld) return;
+      pid=null; keyHeld=false; el.classList.remove('pressed'); fnUp();
+    }
+    holdResets.push(reset);
+    el.addEventListener('pointerdown', function(e){
+      e.preventDefault(); e.stopPropagation();
+      if(pid !== null || keyHeld) return;
+      pid=e.pointerId; el.setPointerCapture(e.pointerId); el.classList.add('pressed'); fnDown();
+    });
+    function up(e){ if(e.pointerId===pid) reset(); }
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    el.addEventListener('lostpointercapture', up);
+    el.addEventListener('keydown', function(e){
+      if(e.code !== 'Space' && e.code !== 'Enter') return;
+      e.preventDefault(); e.stopPropagation();
+      if(pid !== null || keyHeld) return;
+      keyHeld=true; el.classList.add('pressed'); fnDown();
+    });
+    el.addEventListener('keyup', function(e){
+      if(e.code !== 'Space' && e.code !== 'Enter') return;
+      e.preventDefault(); e.stopPropagation(); if(keyHeld) reset();
+    });
+    el.addEventListener('blur', reset);
   }
   bindHold('ped-gas',   function(){ state.pad.gas=true; },   function(){ state.pad.gas=false; });
   bindHold('ped-brake', function(){ state.pad.brake=true; }, function(){ state.pad.brake=false; });
@@ -1979,6 +2000,7 @@ function startSimulator(){
   document.getElementById('btn-drag-mode').addEventListener('click', function(){
     state.dragMode = state.dragMode === 'cam' ? 'turret' : 'cam';
     this.textContent = state.dragMode === 'cam' ? '👆 拖拽:视角' : '🎯 拖拽:炮塔';
+    this.setAttribute('data-short', state.dragMode === 'cam' ? '↔' : '◎');
     this.classList.toggle('active', state.dragMode === 'turret');
   });
   document.getElementById('btn-audio').addEventListener('click', function(){
@@ -1986,6 +2008,11 @@ function startSimulator(){
     if(audio.ctx && audio.ctx.state==='suspended') audio.ctx.resume();
     this.classList.toggle('active', audio.enabled);
     this.textContent = audio.enabled ? '🔊 声音' : '🔇 静音';
+    this.setAttribute('data-short', audio.enabled ? '♫' : '×');
+  });
+  document.getElementById('btn-camera-next').addEventListener('click', function(){
+    var next=(state.camMode+1)%5;
+    setCam(next); showToast(['追尾视角','环绕视角','驾驶室视角','设备视角','无人机视角'][next]);
   });
   document.getElementById('btn-sys').addEventListener('click', function(){ document.getElementById('drawer-sys').classList.toggle('collapsed'); });
   document.getElementById('btn-hide').addEventListener('click', toggleHud);
@@ -2413,7 +2440,8 @@ function startSimulator(){
 
     // 5. CAMERA MODES
     if(airportView){
-      var bridgeFocus = airportBridges[selectedBridge].getFocus();
+      var bridgeFocus = airportSubject === 'aircraft' ?
+        airportAircraft[selectedBridge].localToWorld(new THREE.Vector3(-3,4,0)) : airportBridges[selectedBridge].getFocus();
       var bridgeOffset = new THREE.Vector3(
         Math.sin(airportOrbit.yaw)*Math.cos(airportOrbit.pitch), Math.sin(airportOrbit.pitch),
         Math.cos(airportOrbit.yaw)*Math.cos(airportOrbit.pitch)
@@ -2535,9 +2563,21 @@ function startSimulator(){
   }
 
   window.addEventListener('resize', function(){
-    camera.aspect = window.innerWidth / window.innerHeight;
+    var width=window.innerWidth, height=window.innerHeight;
+    if(!(width > 0 && height > 0)) return;
+    if(width !== lastViewport.width || (width > height) !== (lastViewport.width > lastViewport.height)){
+      state.orbitDist=Math.max(8,Math.min(160,state.orbitDist*cameraFit(width,height)/cameraFit(lastViewport.width,lastViewport.height)));
+      airportOrbit.distance=Math.max(16,Math.min(320,airportOrbit.distance*
+        airportFit(width,height,airportSubject)/airportFit(lastViewport.width,lastViewport.height,airportSubject)));
+      if(airportSubject === 'aircraft' && (height > width) !== (lastViewport.height > lastViewport.width)){
+        setAirportAngle(airportSubject, width, height); snapAirport=true;
+      }
+      clearAllInputs();
+    }
+    lastViewport={width:width,height:height};
+    camera.aspect = width / height;
     camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setSize(width, height);
   });
 
   animate();
