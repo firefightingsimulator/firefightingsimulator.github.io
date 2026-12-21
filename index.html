@@ -2,8 +2,11 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Ziegler Z-Class (Z8 8×8) ARFF 机场消防车模拟器</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Firefighting Simulator | Ziegler Z-Class Z8 ARFF</title>
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0a0f16">
+<meta name="description" content="Ziegler Z-Class Z8 8×8 ARFF airport firefighting simulator. Play on desktop or mobile browsers.">
 <style>
 :root{
   --z-red:#E3000F; --z-red-d:#B5000C; --z-anth:#2D3138;
@@ -220,10 +223,42 @@ canvas{display:block;width:100%;height:100%;touch-action:none;}
   #ped-brake{width:60px;height:74px;}
   #ped-gas{width:68px;height:92px;}
 }
+
+/* GitHub Pages: mobile browser and safe-area layout */
+html,body{height:100%;height:100dvh}
+#top-bar{top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right))}
+#steer-dock{bottom:max(10px,env(safe-area-inset-bottom));left:max(10px,env(safe-area-inset-left))}
+#action-dock{bottom:max(10px,env(safe-area-inset-bottom));right:max(10px,env(safe-area-inset-right))}
+#drawer-sys{max-height:min(62dvh,480px);overscroll-behavior:contain}
+#err-banner{white-space:normal;overflow-wrap:anywhere}
+#mobile-tip{display:none;position:fixed;z-index:25;top:50%;left:50%;transform:translate(-50%,-50%);width:min(90vw,350px);padding:16px;border:1px solid #64748b;border-radius:12px;background:rgba(10,15,22,.95);text-align:center;box-shadow:0 8px 32px #0009}
+#mobile-tip button{margin-top:12px;padding:9px 20px;border:0;border-radius:8px;background:#e3000f;color:white;font-weight:700}
+@media (pointer:coarse) and (orientation:portrait){#mobile-tip:not(.dismissed){display:block}}
+@media(max-width:700px){
+ #steer-dock{transform:scale(.72);transform-origin:bottom left}
+ #action-dock{transform:scale(.72);transform-origin:bottom right}
+ #top-bar{gap:3px}
+ #tele-panel{max-width:155px;font-size:10px}
+ .tank-mini{gap:2px;font-size:9px}
+ .top-right{max-width:calc(100vw - 166px)}
+ .quick-row{gap:2px;padding:3px}
+ .quick-row .btn{font-size:10px;padding:5px}
+ #drawer-sys{max-width:min(92vw,350px);max-height:55dvh}
+ #toast{top:80px;max-width:90vw;white-space:normal;text-align:center}
+}
+@media(max-height:430px) and (orientation:landscape){
+ #steer-dock,#action-dock{transform:scale(.78)}
+ #steer-dock{transform-origin:bottom left}
+ #action-dock{transform-origin:bottom right}
+ #drawer-sys{max-height:60dvh}
+ #cab-pill{top:42px}
+}
+@media(max-width:380px){#steer-dock,#action-dock{transform:scale(.58)}}
 </style>
 </head>
 <body>
 <div id="canvas-wrap"></div>
+<div id="mobile-tip" role="dialog" aria-label="手机游玩提示"><strong>建议横屏游玩</strong><p style="margin-top:8px;font-size:13px;color:#cbd5e1">横屏可获得更宽的驾驶视野。左侧转向，右侧油门、刹车与喷水；右上角菜单切换视角和设备。</p><button type="button" id="dismiss-tip">继续游玩</button></div>
 <div id="flir-overlay"><div id="flir-tag">FLIR THERMAL · WHOT · 8-14 µm</div></div>
 <div id="turret-crosshair"></div>
 <div id="toast"></div>
@@ -400,34 +435,14 @@ canvas{display:block;width:100%;height:100%;touch-action:none;}
   <div id="desk-hint">桌面端: WASD驾驶 · 方向键/鼠标瞄准 · Space喷水 · F锁火 · E警笛 · H气笛 · 1-5视角</div>
 </div>
 
-<!-- Multi-CDN Classic Three.js r128 Loader (cdnjs -> unpkg -> jsdelivr, NO ES Modules) -->
+<!-- Locally hosted Three.js r128; no CDN dependency -->
+<script src="./three.min.js"></script>
 <script>
-(function loadThreeR128(){
-  var urls = [
-    'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
-    'https://unpkg.com/three@0.128.0/build/three.min.js',
-    'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js'
-  ];
-  var idx = 0;
-  function next(){
-    if(window.THREE){ window.dispatchEvent(new Event('three-r128-ready')); return; }
-    if(idx >= urls.length){
-      var eb = document.getElementById('err-banner');
-      eb.style.display = 'block';
-      eb.textContent = 'Three.js r128 加载失败，请检查网络连接后刷新。';
-      document.getElementById('boot-badge').style.display = 'none';
-      return;
-    }
-    var s = document.createElement('script');
-    s.src = urls[idx++]; s.async = false;
-    s.onload = function(){ window.dispatchEvent(new Event('three-r128-ready')); };
-    s.onerror = next;
-    document.head.appendChild(s);
-  }
-  next();
-})();
+window.addEventListener('DOMContentLoaded',function(){
+ if(window.THREE) window.dispatchEvent(new Event('three-r128-ready'));
+ else {var eb=document.getElementById('err-banner');eb.style.display='block';eb.textContent='本地 Three.js 引擎加载失败，请重新上传完整网站文件。';document.getElementById('boot-badge').style.display='none';}
+});
 </script>
-
 <script>
 window.addEventListener('three-r128-ready', function(){
   try { startSimulator(); }
@@ -481,13 +496,15 @@ function startSimulator(){
      2. RENDERER, SCENE & LIGHTING
      ============================================================ */
   var wrap = document.getElementById('canvas-wrap');
-  var renderer = new THREE.WebGLRenderer({ antialias: !isMobile, powerPreference: 'high-performance' });
+  var renderer;
+    try { renderer = new THREE.WebGLRenderer({ antialias: !isMobile, powerPreference: isMobile ? 'low-power' : 'high-performance' }); }
+    catch(e) { throw new Error('WebGL 不可用。请在 Chrome、Edge、Safari 或 Firefox 中开启硬件加速后重试。' + e.message); }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   if(THREE.sRGBEncoding) renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.06;
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = !isMobile;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   wrap.appendChild(renderer.domElement);
 
@@ -501,7 +518,7 @@ function startSimulator(){
   var sunLight = new THREE.DirectionalLight(0xfff8eb, 1.48);
   sunLight.position.set(140, 220, 120);
   sunLight.castShadow = true;
-  var sm = isMobile ? 1024 : 2048;
+  var sm = isMobile ? 512 : 2048;
   sunLight.shadow.mapSize.set(sm, sm);
   sunLight.shadow.camera.near = 20; sunLight.shadow.camera.far = 520;
   sunLight.shadow.camera.left = -120; sunLight.shadow.camera.right = 120;
@@ -1340,13 +1357,13 @@ function startSimulator(){
   }
   var jetRoof = makeJetTube(), jetFront = makeJetTube();
 
-  var MAX_DROPS = isMobile ? 360 : 500;
+  var MAX_DROPS = isMobile ? 180 : 500;
   var dropInst = new THREE.InstancedMesh(new THREE.SphereGeometry(0.18, 6, 6), new THREE.MeshBasicMaterial({ color:0xffffff, transparent:true, opacity:0.8, depthWrite:false }), MAX_DROPS);
   zeroInstanced(dropInst, MAX_DROPS); scene.add(dropInst);
   var drops = []; for(var d=0;d<MAX_DROPS;d++) drops.push({ active:false, p:new THREE.Vector3(), prev:new THREE.Vector3(), v:new THREE.Vector3(), life:0, maxLife:1, size:1 });
   var dropCursor = 0;
 
-  var MAX_SPLASH = isMobile ? 100 : 160;
+  var MAX_SPLASH = isMobile ? 60 : 160;
   var splashInst = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.45, 0), new THREE.MeshBasicMaterial({ color:0xf8fafc, transparent:true, opacity:0.58, depthWrite:false }), MAX_SPLASH);
   zeroInstanced(splashInst, MAX_SPLASH); scene.add(splashInst);
   var splashes = []; for(var sp=0;sp<MAX_SPLASH;sp++) splashes.push({ active:false, p:new THREE.Vector3(), v:new THREE.Vector3(), life:0, maxLife:0.65 });
@@ -1364,7 +1381,7 @@ function startSimulator(){
   var aimRing = new THREE.Mesh(new THREE.RingGeometry(1.15, 1.7, 28), new THREE.MeshBasicMaterial({ color:0x38bdf8, side:THREE.DoubleSide, transparent:true, opacity:0.84, depthWrite:false }));
   aimRing.rotation.x = -Math.PI/2; aimRing.frustumCulled = false; aimRing.visible = false; scene.add(aimRing);
 
-  var FIRE_COUNT = isMobile ? 120 : 180;
+  var FIRE_COUNT = isMobile ? 80 : 180;
   var fireInst = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.85, 0), new THREE.MeshBasicMaterial({ color:0xff6b00, transparent:true, opacity:0.88, depthWrite:false }), FIRE_COUNT);
   zeroInstanced(fireInst, FIRE_COUNT); scene.add(fireInst);
   var smokeMat = new THREE.MeshBasicMaterial({ color:0x1b2028, transparent:true, opacity:0.56, depthWrite:false });
@@ -1853,7 +1870,7 @@ function startSimulator(){
       dr.size = state.agent==='foam' ? 1.5 : (state.agent==='powder' ? 1.8 : 1.0);
       dr.p.copy(p0); dr.prev.copy(p0); dr.v.copy(v0);
       dr.v.x += (Math.random()-0.5)*2.0; dr.v.y += (Math.random()-0.5)*1.5; dr.v.z += (Math.random()-0.5)*2.0;
-      if(dropInst.setColorAt) dropInst.setColorAt(dropCursor, dropCol);
+      if(dropInst.setColorAt) dropInst.setColorAt((dropCursor + MAX_DROPS - 1) % MAX_DROPS, dropCol);
     }
     if(dropInst.instanceColor) dropInst.instanceColor.needsUpdate = true;
   }
