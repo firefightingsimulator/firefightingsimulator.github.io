@@ -1,12 +1,47 @@
-# Firefighting Simulator
+<div align="center">
 
-基于 Three.js 的机场消防与地面保障场景模拟器。项目以 ZIEGLER Z-Class Z8 8×8 为车辆参考，提供浏览器驾驶、场景巡览、设备示意动画和触屏控制。航站楼与登机桥的外观参考中集天达资料。
+# 🚒 Firefighting Simulator
 
-**使用范围**　项目用于交互展示和软件开发。车辆动力学、灭火效果及登机桥姿态均为简化示意，未经过制造商认证，不适用于真实消防培训或机场运行决策。
+**基于 Three.js 的机场消防与地面保障场景模拟器**
+
+<p>
+  <a href="https://firefightingsimulator.github.io/">
+    <img src="https://img.shields.io/badge/Live_Demo-Online-success?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Live Demo" />
+  </a>
+  <img src="https://img.shields.io/badge/Three.js-000000?style=for-the-badge&logo=threedotjs&logoColor=white" alt="Three.js" />
+  <img src="https://img.shields.io/badge/WebGL-990000?style=for-the-badge&logo=webgl&logoColor=white" alt="WebGL" />
+  <img src="https://img.shields.io/badge/Touch_Ready-Supported-blue?style=for-the-badge&logo=materialdesign&logoColor=white" alt="Touch Ready" />
+  <a href="https://github.com/firefightingsimulator/firefightingsimulator.github.io">
+    <img src="https://img.shields.io/github/stars/firefightingsimulator/firefightingsimulator.github.io?style=for-the-badge&logo=github" alt="GitHub Stars" />
+  </a>
+</p>
+
+<br />
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="resource/demo1.png" alt="Demo 1" width="100%" />
+    </td>
+    <td width="50%" align="center">
+      <img src="resource/demo2.png" alt="Demo 2" width="100%" />
+    </td>
+  </tr>
+</table>
+
+</div>
+
+---
+
+## 📖 项目简介
+
+基于 Three.js 的机场消防与地面保障场景模拟器。项目以中集集团（A股代码：000039，H股代码：02039）成员，中集天达全资子公司德国齐格勒集团 ZIEGLER Z-Class Z8 8×8 为车辆参考，提供浏览器驾驶、场景巡览、设备示意动画和触屏控制。航站楼与登机桥的外观参考中集天达资料。
+
+> **⚠️ 使用范围** 项目用于交互展示和软件开发。车辆动力学、灭火效果及登机桥姿态均为简化示意，未经过制造商认证，不适用于真实消防培训或机场运行决策。
 
 ## 功能
 
-- **Z8 车辆**　四轴八轮车身、Z-Cab AiR 六座成员室、五种涂装和简化驾驶响应。
+- **Z8 车辆**　四轴八轮车身、驾驶室、五种涂装和简化驾驶响应。
 - **车顶设备**　可切换 Z-Turret 顶部水炮与 Z-Attack 选装臂，提供外观细节和示意姿态。
 - **机场场景**　跑道、滑行道、T1 航站楼、六座登机桥、停机位、飞机和可重置的火情。
 - **登机桥巡览**　选择机位，环视桥体，调整水平转角和伸缩偏移，或复位当前桥。
@@ -57,7 +92,7 @@ $env:Path = "C:\Users\li.jil\AppData\Roaming\fnm\node-versions\v26.15.1\installa
 | [Z-Class 产品手册](resource/ziegler-broschuere-z-class-deu-web.pdf)，第 16–17 页 | Z-Turret 与 Z-Attack 的外观参考 |
 | [中集天达资料](resource/cimc%20tianda.pdf)，PDF 第 3–6 页 | 登机桥、桥载设备和机场地勤产品的场景参考 |
 
-Z8 数据表第 1 页给出 12.5 × 3.0 × 3.8 m 外廓、最高 1+5 人成员室，以及 ZT-6000 屋顶水炮、选装 ZT-8000 和 Z-Attack 17。模型的车身分舱与成员室构型参考该页；水炮与 Z-Attack 外形参考 Z-Class 手册第 16–17 页。门板、驾驶室显示与控制布局、座椅内饰、灯具、管路、接头和机构运动均为可视化细节或简化示意，不代表制造图纸、标准装备清单或实测运动范围。机场巴士与除冰车为通用场景模型，未按具体产品型号或工程尺寸复刻。桥体滑块不会模拟真实设备的联锁或靠桥流程。
+Z8 数据表列出 ZT-6000 屋顶水炮，以及选装的 ZT-8000 和 Z-Attack 17。模型中的标识、几何细节、运动范围和响应采用示意设计。机场巴士与除冰车为通用场景模型，未按具体产品型号或工程尺寸复刻。桥体滑块不会模拟真实设备的联锁或靠桥流程。
 
 客机为通用程序化模型，参考 [NASA 飞机部件介绍](https://www.nasa.gov/aeronautics/aeronautics-stem/bga/airplane-parts-and-function/)和[机翼几何介绍](https://www.nasa.gov/aeronautics/aeronautics-stem/bga/wing-geometry/)。机身不显示真实航空公司名称、飞机制造商名称或真实注册号。外形和尺寸仅供场景展示。
 
